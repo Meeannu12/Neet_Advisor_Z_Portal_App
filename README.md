@@ -22,7 +22,7 @@
 
 ## 📋 Overview
 
-The **NEET Advisor Portal API** provides identity verification, device session control, role-based access management, dynamic course assignment, automated lead generation, and high-performance video streaming for NEET examination counseling. Built on NestJS 12 and TypeORM with PostgreSQL, Redis, and Cloudflare R2, it handles high-concurrency requests with low-latency in-memory session caching and zero-egress video delivery.
+The **NEET Advisor Portal API** provides identity verification, multi-device session control, role-based access management, video library streaming, college & historical cutoff exploration, cross-device choice list building, and automated lead generation for NEET UG/PG medical counseling. Built on NestJS 12 (ESM) and TypeORM with PostgreSQL, Redis, Cloudflare R2, and AdminJS (local dev), all REST endpoints are served under `/api/v1`.
 
 ---
 
@@ -44,30 +44,30 @@ The **NEET Advisor Portal API** provides identity verification, device session c
   - Eliminates redundant PostgreSQL queries on every authenticated request, reducing database authorization load by ~95%.
   - Instant session invalidation on single or multi-device logout.
 
-- 🎥 **Cloudflare R2 Video Streaming & Zero-Egress Storage**
-  - **Zero Egress Fees**: Cloudflare R2 object storage eliminates expensive bandwidth and egress costs for video delivery.
-  - **Buffer-Free Streaming**: HTTP Range Requests (`bytes=...`) allow HTML5, Android (ExoPlayer), and iOS (AVPlayer) to stream chunks on-the-fly without downloading entire files.
-  - **Presigned Upload Architecture**: Clients upload large video files directly to Cloudflare R2 via AWS Signature V4 presigned PUT URLs, preserving backend server bandwidth and CPU.
-  - **Automatic Course-Based Scoping**: In `GET /videos`, regular students automatically receive videos filtered by their assigned course (`UG` / `PG`) from their authenticated token, with optional query filters (`session`, `category`, `language`, `counsellingType`).
-  - **Normalized Relational Catalog**: Each video links to normalized lookup entities (`courses`, `languages`, `sessions`, `categories`, `counselling_types`) and is returned as clean, flat JSON in API responses.
+- 🎥 **Cloudflare R2 Video Library & Sectioned Catalog**
+  - **Presigned Upload Architecture**: Admins upload video and thumbnail files directly to Cloudflare R2 via AWS Signature V4 presigned PUT URLs.
+  - **Automatic Course-Based Scoping**: In `GET /api/v1/videos` and `GET /api/v1/videos/sections`, regular students automatically receive videos scoped to their assigned course (`UG` / `PG`), with optional query filters (`session`, `category`, `language`, `counsellingType`, `isPremium`, `search`).
+  - **Sectioned Home Feed**: `GET /api/v1/videos/sections` groups videos under `"Latest"` and each active category with formatted `HH:MM:SS` durations.
+  - **Strict Catalog Reference Validation**: `POST /api/v1/videos` requires all 5 reference fields (`course`, `language`, `session`, `category`, `counsellingType`) and verifies they exist and are active in their lookup tables.
+  - **Admin Lookup Management**: Dedicated `GET` and `POST` Admin APIs for `/courses`, `/languages`, `/sessions`, `/categories`, and `/counselling-types`.
 
-- 🎓 **Dynamic Courses & Relational Data Model**
-  - Normalized `courses` table storing dynamic counseling tracks (e.g., `UG`, `PG`, `MBBS`, `BDS`, `AYUSH`, `MD`, `MS`).
-  - **Find-or-Create pattern**: Whenever a new course is specified during user registration, video publishing, or bulk import, it is automatically resolved and created in the `courses` table.
+- 🏥 **Colleges, Seat Matrix & Closing Ranks Explorer**
+  - Normalized catalog modeling `colleges`, `college_seats` (Course × Program × CounsellingType × Quota, fees, bond, stipend, `isOpenState`), and `closing_ranks` (Session × Round × Category).
+  - Course-scoped `GET /api/v1/colleges` & `GET /api/v1/colleges/:id`, plus `GET /api/v1/cutoffs` with `userRank` scan window (`0.5x–1.5x`).
+  - Bulk college/cutoff ingestion via `POST /api/v1/colleges/import` (`.csv` / `.xlsx`), with a ready-to-use sample file at `colleges-dummy-data.csv`.
 
-- 👥 **User Management & Role-Based Access Control (RBAC)**
-  - Roles supported: `ADMIN`, `USER`, and custom counseling roles.
-  - Paginated user list endpoints with safety bounds on limit and page offsets.
+- 📋 **Personalized Choice Lists & Cross-Device Sync**
+  - Persists user choice lists (`choice_lists` + ordered `choice_list_items`) in PostgreSQL keyed by `userId` so lists created on one device automatically appear on any other logged-in device.
+  - Explicit transactional save/sync (`PUT /api/v1/choice-lists/:id/save`) with optimistic `version` conflict protection (`409 Conflict` on stale multi-device writes).
+  - **Auto-Generate (`POST /api/v1/choice-lists/auto-generate`)**: Builds a `DREAM → REALISTIC → SAFE` starter list filtered by course, domicile/open-state eligibility, and max annual budget.
+  - Supports drag-and-drop reorder, duplication across rounds, advisor-assigned reviewed lists, and `.xlsx` export via `ExcelJS`.
 
-- 📥 **High-Performance Bulk Import Pipeline**
-  - Ingestion of large user lists via **Excel (.xlsx)** and **CSV** files.
-  - In-file duplicate mobile number detection and format validation.
-  - **Batch Course Resolution**: Extracts distinct courses from uploaded files, batch-inserts any new courses in a single query, and maps them to user records using in-memory lookups.
-  - Chunked database lookups (`In(numbers)`) and chunked batch saves (`chunk: 500`) to protect memory and database connection pools.
+- 🖥️ **Local TypeORM Admin UI (`/admin`)**
+  - Built-in AdminJS panel (`src/modules/admin-ui/`) mounted at `/admin` when `NODE_ENV !== 'production'` (disable anytime via `ENABLE_ADMIN_UI=false`), adapting all loaded TypeORM entities without altering existing entity classes.
 
-- 📩 **Automated Lead Capture & Manager Alerts**
-  - Unregistered users attempting login are automatically captured as a `ContactRequest` (`pending`).
-  - Automated HTML & plain-text email alerts dispatched to counseling managers via Nodemailer SMTP.
+- 👥 **User Management, Bulk Import & Lead Capture**
+  - RBAC (`ADMIN`, `USER`), paginated user listing, and chunked `.xlsx`/`.csv` bulk user import (`POST /api/v1/users/import`) with batch course resolution.
+  - Unregistered login attempts are captured as `ContactRequest` (`pending`) with automated Nodemailer SMTP alerts to managers.
 
 ---
 
@@ -81,7 +81,8 @@ The **NEET Advisor Portal API** provides identity verification, device session c
 | **[Redis](https://redis.io/) (`ioredis`)** | In-memory session cache, OTP storage & attempt counters |
 | **[Cloudflare R2](https://www.cloudflare.com/developer-platform/r2/)** | S3-compatible object storage with zero egress fees for videos & thumbnails |
 | **[@nestjs/jwt](https://docs.nestjs.com/security/authentication)** | JSON Web Token issuance and verification |
-| **[ExcelJS](https://github.com/exceljs/exceljs) & [csv-parse](https://csv.js.org/)** | Spreadsheet and CSV parsing engine |
+| **[ExcelJS](https://github.com/exceljs/exceljs) & [csv-parse](https://csv.js.org/)** | Spreadsheet/CSV bulk import parsing & `.xlsx` choice list export |
+| **[AdminJS](https://adminjs.co/) (`@adminjs/nestjs`, `@adminjs/typeorm`)** | Local-only TypeORM database admin panel mounted at `/admin` |
 | **[Nodemailer](https://nodemailer.com/)** | SMTP email client for manager notifications |
 | **[Vitest](https://vitest.dev/)** | High-speed unit and integration testing runner |
 | **[Oxlint](https://oxc.rs/)** | High-performance linter |
@@ -91,41 +92,66 @@ The **NEET Advisor Portal API** provides identity verification, device session c
 ## 📁 Project Structure
 
 ```text
+docs/
+└── choice-list-architecture.md        # Choice list & cross-device sync architecture spec
+colleges-dummy-data.csv                # Sample CSV for POST /api/v1/colleges/import
+
 src/
-├── app.controller.ts            # Root healthcheck controller
-├── app.module.ts                # Application root module
-├── data-source.ts               # TypeORM CLI DataSource configuration
-├── main.ts                      # Bootstrap entry point (CORS, Pipes, Port)
+├── app.controller.ts                  # Root healthcheck controller (/api/v1)
+├── app.module.ts                      # Application root module
+├── data-source.ts                     # TypeORM CLI DataSource configuration (14 entities)
+├── main.ts                            # Bootstrap entry point (/api/v1 prefix, CORS, ValidationPipe)
 ├── common/
-│   ├── constants/               # Role constants (ADMIN, USER)
-│   ├── decorators/              # Custom decorators (@Roles)
-│   ├── enums/                   # Enums & constants (Course: UG, PG)
-│   └── guards/                  # Route guards (RolesGuard)
+│   ├── constants/                     # Role constants (ADMIN, USER)
+│   ├── decorators/                    # Custom decorators (@Roles)
+│   ├── enums/                         # Enums & constants (Course: UG, PG)
+│   ├── guards/                        # Route guards (RolesGuard)
+│   └── utils/                         # Shared lookup validation & creation helpers
 ├── database/
-│   └── migrations/              # Database schema & performance index migrations
+│   └── migrations/                    # 11 PostgreSQL schema, seed & index migrations
 ├── mail/
-│   ├── mail.module.ts           # Nodemailer module configuration
-│   └── mail.service.ts          # Email dispatch to managers
-├── modules/
-│   ├── auth/                    # Authentication (OTP, JWT, Refresh Token, Guard)
-│   ├── categories/              # Video categories (Cutoff Analysis, College Review, etc.)
-│   ├── contact-requests/        # Lead capture for unregistered login attempts
-│   ├── counselling-types/       # Counselling types (All India Quota, State Quota, etc.)
-│   ├── courses/                 # Dynamic courses management (UG, PG, MBBS, etc.)
-│   ├── languages/               # Video languages (Hindi, English, etc.)
-│   ├── sessions/                # Counseling sessions (2024-25, 2025-26, etc.)
-│   ├── storage/                 # Cloudflare R2 S3 storage client & AWS SigV4 presigner
-│   ├── user-devices/            # Device tracking & multi-device limit enforcement
-│   ├── users/                   # User profiles & bulk ingestion
-│   └── videos/                  # Video catalog, streaming URLs & metadata management
-│       ├── dto/                 # CreateVideoDto, QueryVideosDto, UploadUrlDto
-│       ├── entities/            # Video entity (relational indexes)
-│       ├── videos.controller.ts # Video endpoints
-│       ├── videos.module.ts     # Videos module bundle
-│       └── videos.service.ts    # Video business logic & R2 presigning
-└── redis/
-    ├── redis.module.ts          # Global Redis module
-    └── redis.service.ts         # Redis client wrapper with retry strategy
+│   ├── mail.module.ts                 # Nodemailer module configuration
+│   └── mail.service.ts                # Email dispatch to managers
+├── sms/
+│   ├── sms.module.ts                  # SMS / WhatsApp OTP delivery module
+│   └── sms.service.ts                 # OTP message dispatch service
+├── redis/
+│   ├── redis.module.ts                # Global Redis module
+│   └── redis.service.ts               # Redis client wrapper with retry strategy
+└── modules/
+    ├── admin-ui/                      # Local-only AdminJS panel (/admin) & TypeORM adapter helper
+    ├── auth/                          # Authentication (OTP, JWT, Refresh Token, JwtAuthGuard)
+    ├── categories/                    # Video categories CRUD (Admin GET/POST, slug resolution)
+    ├── choice-lists/                  # Personalized choice lists, auto-generate, save/sync & xlsx export
+    │   ├── dto/                       # Create/Save/AutoGenerate/Reorder/Duplicate/Assign DTOs
+    │   ├── entities/                  # ChoiceList, ChoiceListItem
+    │   ├── utils/                     # Chance tagging (DREAM/REALISTIC/SAFE) & eligibility rules
+    │   ├── choice-lists.controller.ts
+    │   ├── choice-lists.module.ts
+    │   └── choice-lists.service.ts
+    ├── colleges/                      # Colleges, seat matrix, cutoffs & bulk CSV/XLSX import
+    │   ├── constants/                 # InstituteType, CounsellingRound, CandidateCategory, etc.
+    │   ├── dto/                       # CreateCollege/Seat/Cutoff & QueryColleges/Cutoffs DTOs
+    │   ├── entities/                  # College, CollegeSeat, ClosingRank
+    │   ├── utils/                     # CSV/XLSX parser for college/cutoff bulk import
+    │   ├── colleges.controller.ts
+    │   ├── cutoffs.controller.ts
+    │   ├── colleges.module.ts
+    │   └── colleges.service.ts
+    ├── contact-requests/              # Lead capture for unregistered login attempts
+    ├── counselling-types/             # Counselling types CRUD (Admin GET/POST, slug resolution)
+    ├── courses/                       # Courses management (Admin GET/POST, batch resolution)
+    ├── languages/                     # Video languages (Admin GET/POST)
+    ├── sessions/                      # Counseling sessions (Admin GET/POST)
+    ├── storage/                       # Cloudflare R2 S3 storage client & AWS SigV4 presigner
+    ├── user-devices/                  # Device tracking & multi-device limit enforcement
+    ├── users/                         # User profiles & bulk Excel/CSV ingestion
+    └── videos/                        # Video catalog, sectioned feeds, filters & R2 presigning
+        ├── dto/                       # CreateVideoDto, QueryVideosDto, QueryVideoSectionsDto, UploadUrlDto
+        ├── entities/                  # Video entity (relational indexes)
+        ├── videos.controller.ts       # Video endpoints (upload-url, CRUD, sections, filters)
+        ├── videos.module.ts           # Videos module bundle
+        └── videos.service.ts          # Video business logic & strict reference validation
 ```
 
 ---
@@ -165,6 +191,8 @@ Configure your environment variables:
 NODE_ENV=development
 PORT=3000
 CORS_ORIGIN=*
+# Optional: set to false to disable local AdminJS UI at /admin
+# ENABLE_ADMIN_UI=false
 
 # PostgreSQL Database
 DATABASE_URL=postgresql://postgres:password@localhost:5432/neet_advisor_db
@@ -193,6 +221,11 @@ SMTP_USER=your_email@gmail.com
 SMTP_PASS=your_app_specific_password
 SMTP_FROM=no-reply@neetadvisor.com
 MANAGER_EMAILS=manager@neetadvisor.com
+
+# External SMS / WhatsApp Provider (Optional/Mock)
+WHATSAPP_API=https://api.provider.com/v1
+WHATSAPP_TOKEN=your_api_token
+WHATSAPP_OTP_TEMPLATE_ID=your_template_id
 ```
 
 ### 3. Run Database Migrations
@@ -255,7 +288,7 @@ npm run start:prod
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/videos/upload-url` | Admin | Generates Cloudflare R2 Presigned PUT upload URL for direct video/thumbnail upload. |
-| `POST` | `/videos` | Admin | Registers newly uploaded video metadata with relational lookup resolution. |
+| `POST` | `/videos` | Admin | Registers newly uploaded video metadata. Requires all 5 reference fields (`course`, `language`, `session`, `category`, `counsellingType`) to exist and be active. |
 | `GET` | `/videos` | Authenticated | Paginated & filtered catalog. Course is automatically scoped by user's assigned course (UG/PG) from token. Optional filters: `session`, `category`, `language`, `counsellingType`, `isPremium`, `search`. |
 | `GET` | `/videos/sections` | Authenticated | Videos grouped by `"Latest"` and each active category name for home/carousel views. Supports `limit` (default `10`, max `50`) and all catalog filters. |
 | `GET` | `/videos/filters` | Authenticated | Retrieves all available filter options (courses, sessions, categories, languages, counsellingTypes) for frontend filter dropdowns and chips. |
@@ -379,9 +412,11 @@ npm run start:prod
 
 ---
 
-## 📥 Bulk User Import Specification
+## 📥 Bulk Import Specifications
 
-When importing users via `POST /users/import`, the uploaded file (`.csv` or `.xlsx`) must contain the following columns:
+### Users (`POST /api/v1/users/import`)
+
+When importing users via `POST /api/v1/users/import`, the uploaded file (`.csv` or `.xlsx`) must contain the following columns:
 
 | Column | Required | Rules / Format |
 | :--- | :---: | :--- |
@@ -392,12 +427,30 @@ When importing users via `POST /users/import`, the uploaded file (`.csv` or `.xl
 | `course` | **Yes** | Any course name string (e.g. `UG`, `PG`, `MBBS`, `BDS`). Dynamically resolved & created. |
 | `email` | No | Valid email format (max 150 characters) |
 
+### Colleges & Cutoffs (`POST /api/v1/colleges/import`)
+
+Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-data.csv).
+
+| Column | Required | Rules / Format |
+| :--- | :---: | :--- |
+| `collegeName` | **Yes** | Institute full name |
+| `state` | **Yes** | State name |
+| `instituteType` | **Yes** | `GOVT`, `PRIVATE`, `DEEMED`, `AIIMS`, `ESIC`, or `AFMC` |
+| `course` | **Yes** | Course track (e.g. `UG`, `PG`) |
+| `programName` | **Yes** | Program/specialty (e.g. `MBBS`, `BDS`, `MD General Medicine`) |
+| `counsellingType` | **Yes** | e.g. `All India Quota`, `State Quota`, `Deemed / Central`, `Management / NRI` |
+| `quotaName` | **Yes** | e.g. `AIQ 15%`, `State 85%`, `Deemed Paid`, `NRI Quota` |
+| `annualTuitionFee` | **Yes** | Non-negative integer |
+| `shortName`, `city`, `establishedYear`, `bedsCount`, `universityName`, `website` | No | Additional institute metadata |
+| `hostelFee`, `totalSeats`, `bondYears`, `bondPenalty`, `stipendAmount`, `isOpenState` | No | Seat, fee, bond & open-state flags |
+| `session`, `round`, `candidateCategory`, `openingRank`, `closingRank`, `closingScore` | No | Historical cutoff (`round`: `ROUND_1`/`ROUND_2`/`ROUND_3`/`STRAY`; `candidateCategory`: `GEN`/`EWS`/`OBC`/`SC`/`ST`/`PWD`) |
+
 ---
 
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run unit tests with Vitest (11 test suites, 12 tests)
+# Run unit tests with Vitest (18 test suites, 35 tests)
 npm test
 
 # Run tests in watch mode
