@@ -291,8 +291,12 @@ npm run start:prod
 | `POST` | `/videos` | Admin | Registers newly uploaded video metadata. Requires all 5 reference fields (`course`, `language`, `session`, `category`, `counsellingType`) to exist and be active. |
 | `GET` | `/videos` | Authenticated | Paginated & filtered catalog. Course is automatically scoped by user's assigned course (UG/PG) from token. Optional filters: `session`, `category`, `language`, `counsellingType`, `isPremium`, `search`. |
 | `GET` | `/videos/sections` | Authenticated | Videos grouped by `"Latest"` and each active category name for home/carousel views. Supports `limit` (default `10`, max `50`) and all catalog filters. |
+| `GET` | `/videos/saved` | Authenticated | Paginated list of videos saved/bookmarked by the authenticated user (supports all catalog filters, ordered by `savedAt DESC`). |
 | `GET` | `/videos/filters` | Authenticated | Retrieves all available filter options (courses, sessions, categories, languages, counsellingTypes) for frontend filter dropdowns and chips. |
-| `GET` | `/videos/:id` | Authenticated | Retrieves single video details with streaming and thumbnail URLs. |
+| `POST` | `/videos/:id/save` | Authenticated | Saves/bookmarks a video to the authenticated user's saved list (`{ "saved": true, "videoId": "..." }`). |
+| `DELETE` | `/videos/:id/save` | Authenticated | Removes a video from the authenticated user's saved list (`{ "saved": false, "videoId": "..." }`). |
+| `POST` | `/videos/:id/toggle-save` | Authenticated | Toggles saved status for a video in the authenticated user's saved list. |
+| `GET` | `/videos/:id` | Authenticated | Retrieves single video details with streaming URL, thumbnail URL, and `saved` status. |
 | `DELETE`| `/videos/:id` | Admin | Deletes video record from database and purges files from Cloudflare R2 bucket. |
 
 #### Sample Video Response:
@@ -450,7 +454,7 @@ Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-dat
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run unit tests with Vitest (18 test suites, 35 tests)
+# Run unit tests with Vitest (18 test suites, 38 tests)
 npm test
 
 # Run tests in watch mode

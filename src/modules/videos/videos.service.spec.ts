@@ -1,11 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { VideosService } from './videos.service.js';
 import { CreateVideoDto } from './dto/create-video.dto.js';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Video } from './entities/video.entity.js';
+import { SavedVideo } from './entities/saved-video.entity.js';
 import { User } from '../users/entities/user.entity.js';
 import { CoursesService } from '../courses/courses.service.js';
 import { LanguagesService } from '../languages/languages.service.js';
@@ -29,6 +30,14 @@ describe('VideosService', () => {
     };
     let userRepositoryMock: {
         findOne: ReturnType<typeof vi.fn>;
+    };
+    let savedVideoRepositoryMock: {
+        find: ReturnType<typeof vi.fn>;
+        findOne: ReturnType<typeof vi.fn>;
+        create: ReturnType<typeof vi.fn>;
+        save: ReturnType<typeof vi.fn>;
+        delete: ReturnType<typeof vi.fn>;
+        createQueryBuilder: ReturnType<typeof vi.fn>;
     };
 
     let coursesServiceMock: {
@@ -66,6 +75,14 @@ describe('VideosService', () => {
         userRepositoryMock = {
             findOne: vi.fn(),
         };
+        savedVideoRepositoryMock = {
+            find: vi.fn().mockResolvedValue([]),
+            findOne: vi.fn().mockResolvedValue(null),
+            create: vi.fn((data) => data),
+            save: vi.fn(async (data) => ({ id: 'saved-1', ...data })),
+            delete: vi.fn().mockResolvedValue({ affected: 1 }),
+            createQueryBuilder: vi.fn(),
+        };
         coursesServiceMock = {
             findExistingOrThrow: vi.fn().mockResolvedValue({ id: 'course-1', name: 'UG' }),
             findAll: vi.fn().mockResolvedValue([{ name: 'UG', isActive: true }]),
@@ -93,6 +110,10 @@ describe('VideosService', () => {
                 {
                     provide: getRepositoryToken(Video),
                     useValue: videoRepositoryMock,
+                },
+                {
+                    provide: getRepositoryToken(SavedVideo),
+                    useValue: savedVideoRepositoryMock,
                 },
                 {
                     provide: getRepositoryToken(User),
@@ -208,6 +229,7 @@ describe('VideosService', () => {
             .mockReturnValueOnce(rankedQb);
         videoRepositoryMock.query.mockResolvedValueOnce([{ id: 'vid-1' }, { id: 'vid-2' }]);
         videoRepositoryMock.find.mockResolvedValueOnce([video1, video2]);
+        savedVideoRepositoryMock.find.mockResolvedValueOnce([{ videoId: 'vid-1' }]);
 
         const result = await service.findSections({ limit: 10 }, 'user-1', 'user');
 
@@ -232,8 +254,10 @@ describe('VideosService', () => {
             session: '2026',
             category: 'Quick Info',
             counsellingType: 'State Quota',
+            saved: true,
             createdAt: createdAt1,
         });
+        expect(result.data['Registration Demos'][0].saved).toBe(false);
         expect(result.data['Registration Demos'][0].durationFormatted).toBe('01:01:05');
     });
 
@@ -321,6 +345,7 @@ describe('VideosService', () => {
         expect(coursesServiceMock.findExistingOrThrow).toHaveBeenCalledWith('UG');
         expect(counsellingTypesServiceMock.findExistingOrThrow).toHaveBeenCalledWith('AIQ');
         expect(created.counsellingType).toBe('AIQ');
+        expect(created.saved).toBe(false);
     });
 
     it('throws BadRequestException when any reference field does not exist', async () => {
@@ -344,5 +369,92 @@ describe('VideosService', () => {
                 counsellingType: 'UNKNOWN',
             }),
         ).rejects.toThrow('Course "INVALID" does not exist or is inactive; CounsellingType "UNKNOWN" does not exist or is inactive');
+    });
+
+    it('saves, toggles, unsaves and lists saved videos for user', async () => {
+        videoRepositoryMock.findOne.mockResolvedValue({
+            id: 'vid-1',
+            course: { name: 'UG' },
+        });
+        userRepositoryMock.findOne.mockResolvedValue({ id: 'user-1', course: { name: 'UG' } });
+
+        // Save
+        savedVideoRepositoryMock.findOne.mockResolvedValueOnce(null);
+        const saveRes = await service.saveVideo('vid-1', 'user-1', 'user');
+        expect(saveRes).toEqual({ saved: true, videoId: 'vid-1' });
+        expect(savedVideoRepositoryMock.save).toHaveBeenCalledTimes(1);
+
+        // Toggle when already saved -> unsaves
+        savedVideoRepositoryMock.findOne.mockResolvedValueOnce({ id: 'saved-1', userId: 'user-1', videoId: 'vid-1' });
+        const toggleRes = await service.toggleSaveVideo('vid-1', 'user-1', 'user');
+        expect(toggleRes).toEqual({ saved: false, videoId: 'vid-1' });
+        expect(savedVideoRepositoryMock.delete).toHaveBeenCalledWith({ id: 'saved-1' });
+
+        // Unsave
+        const unsaveRes = await service.unsaveVideo('vid-1', 'user-1');
+        expect(unsaveRes).toEqual({ saved: false, videoId: 'vid-1' });
+        expect(savedVideoRepositoryMock.delete).toHaveBeenCalledWith({ userId: 'user-1', videoId: 'vid-1' });
+
+        // List saved videos
+        const savedAt = new Date('2026-12-03T10:00:00.000Z');
+        const savedQb: Record<string, ReturnType<typeof vi.fn>> = {
+            innerJoinAndSelect: vi.fn(),
+            leftJoinAndSelect: vi.fn(),
+            where: vi.fn(),
+            andWhere: vi.fn(),
+            orderBy: vi.fn(),
+            skip: vi.fn(),
+            take: vi.fn(),
+            getManyAndCount: vi.fn().mockResolvedValue([
+                [
+                    {
+                        id: 'saved-1',
+                        createdAt: savedAt,
+                        video: {
+                            id: 'vid-1',
+                            title: 'Saved Video',
+                            description: null,
+                            isPremium: false,
+                            thumbnailUrl: 'https://cdn.example.com/1.jpg',
+                            videoUrl: 'https://cdn.example.com/1.mp4',
+                            duration: 90,
+                            course: { name: 'UG' },
+                            language: { name: 'Hindi' },
+                            session: { name: '2025-26' },
+                            category: { name: 'Cutoff' },
+                            counsellingType: { name: 'AIQ' },
+                            createdAt: savedAt,
+                            updatedAt: savedAt,
+                        },
+                    },
+                ],
+                1,
+            ]),
+        };
+        savedQb.innerJoinAndSelect.mockReturnValue(savedQb);
+        savedQb.leftJoinAndSelect.mockReturnValue(savedQb);
+        savedQb.where.mockReturnValue(savedQb);
+        savedQb.andWhere.mockReturnValue(savedQb);
+        savedQb.orderBy.mockReturnValue(savedQb);
+        savedQb.skip.mockReturnValue(savedQb);
+        savedQb.take.mockReturnValue(savedQb);
+        savedVideoRepositoryMock.createQueryBuilder.mockReturnValueOnce(savedQb);
+
+        const listRes = await service.findSavedVideos({ page: 1, limit: 20 }, 'user-1', 'user');
+        expect(listRes.total).toBe(1);
+        expect(listRes.data[0].saved).toBe(true);
+        expect(listRes.data[0].savedAt).toEqual(savedAt);
+    });
+
+    it('throws ForbiddenException when user tries to save a video from another course', async () => {
+        videoRepositoryMock.findOne.mockResolvedValueOnce({
+            id: 'vid-pg',
+            course: { name: 'PG' },
+        });
+        userRepositoryMock.findOne.mockResolvedValueOnce({ id: 'user-1', course: { name: 'UG' } });
+
+        await expect(service.saveVideo('vid-pg', 'user-1', 'user')).rejects.toThrow(
+            ForbiddenException,
+        );
     });
 });

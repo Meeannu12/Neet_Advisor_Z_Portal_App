@@ -32,4 +32,4 @@ import { buildAdminResources } from './admin-ui.helper.js';
         }),
     ],
 })
-export class AdminUiModule {}
+export class AdminUiModule { }

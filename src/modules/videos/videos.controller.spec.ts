@@ -12,6 +12,10 @@ describe('VideosController', () => {
         create: vi.fn(),
         findAll: vi.fn(),
         findSections: vi.fn(),
+        findSavedVideos: vi.fn(),
+        saveVideo: vi.fn(),
+        unsaveVideo: vi.fn(),
+        toggleSaveVideo: vi.fn(),
         getFilterOptions: vi.fn(),
         findOne: vi.fn(),
         remove: vi.fn(),
@@ -55,5 +59,24 @@ describe('VideosController', () => {
             'user',
         );
         expect(result).toEqual(expected);
+    });
+
+    it('should delegate save, unsave, toggle-save and saved list endpoints', async () => {
+        const req = { user: { sub: 'user-1', role: 'user', deviceId: 'dev-1', tokenType: 'access' as const } };
+        mockVideosService.saveVideo.mockResolvedValueOnce({ saved: true, videoId: 'vid-1' });
+        mockVideosService.unsaveVideo.mockResolvedValueOnce({ saved: false, videoId: 'vid-1' });
+        mockVideosService.toggleSaveVideo.mockResolvedValueOnce({ saved: false, videoId: 'vid-1' });
+        mockVideosService.findSavedVideos.mockResolvedValueOnce({ data: [], total: 0, page: 1, limit: 20, totalPages: 0 });
+
+        expect(await controller.saveVideo(req as never, 'vid-1')).toEqual({ saved: true, videoId: 'vid-1' });
+        expect(await controller.unsaveVideo(req as never, 'vid-1')).toEqual({ saved: false, videoId: 'vid-1' });
+        expect(await controller.toggleSaveVideo(req as never, 'vid-1')).toEqual({ saved: false, videoId: 'vid-1' });
+        expect(await controller.findSaved(req as never, { page: 1, limit: 20 })).toEqual({
+            data: [],
+            total: 0,
+            page: 1,
+            limit: 20,
+            totalPages: 0,
+        });
     });
 });

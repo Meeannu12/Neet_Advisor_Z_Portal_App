@@ -10,6 +10,7 @@ import { ContactRequest } from './modules/contact-requests/entities/contact-requ
 import { User } from './modules/users/entities/user.entity.js';
 import { UserDevice } from './modules/user-devices/entities/user-device.entity.js';
 import { Video } from './modules/videos/entities/video.entity.js';
+import { SavedVideo } from './modules/videos/entities/saved-video.entity.js';
 import { College } from './modules/colleges/entities/college.entity.js';
 import { CollegeSeat } from './modules/colleges/entities/college-seat.entity.js';
 import { ClosingRank } from './modules/colleges/entities/closing-rank.entity.js';
@@ -30,6 +31,7 @@ export default new DataSource({
         User,
         UserDevice,
         Video,
+        SavedVideo,
         College,
         CollegeSeat,
         ClosingRank,

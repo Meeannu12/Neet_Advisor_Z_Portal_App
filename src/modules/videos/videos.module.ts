@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Video } from './entities/video.entity.js';
+import { SavedVideo } from './entities/saved-video.entity.js';
 import { VideosController } from './videos.controller.js';
 import { VideosService } from './videos.service.js';
 
@@ -14,7 +15,7 @@ import { RolesGuard } from '../../common/guards/roles.guard.js';
 
 @Module({
     imports: [
-        TypeOrmModule.forFeature([Video]),
+        TypeOrmModule.forFeature([Video, SavedVideo]),
         CoursesModule,
         LanguagesModule,
         SessionsModule,

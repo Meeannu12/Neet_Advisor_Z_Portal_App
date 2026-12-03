@@ -88,12 +88,51 @@ export class VideosController {
     }
 
     /**
+     * Authenticated: Get paginated list of videos saved by the current user.
+     */
+    @Get('saved')
+    @UseGuards(JwtAuthGuard)
+    findSaved(
+        @Req() req: AuthenticatedRequest,
+        @Query() query: QueryVideosDto,
+    ) {
+        return this.videosService.findSavedVideos(query, req.user.sub, req.user?.role);
+    }
+
+    /**
+     * Authenticated: Save/bookmark a video to the user's saved list
+     */
+    @Post(':id/save')
+    @UseGuards(JwtAuthGuard)
+    saveVideo(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+        return this.videosService.saveVideo(id, req.user.sub, req.user?.role);
+    }
+
+    /**
+     * Authenticated: Remove a video from the user's saved list
+     */
+    @Delete(':id/save')
+    @UseGuards(JwtAuthGuard)
+    unsaveVideo(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+        return this.videosService.unsaveVideo(id, req.user.sub);
+    }
+
+    /**
+     * Authenticated: Toggle saved/bookmarked status of a video
+     */
+    @Post(':id/toggle-save')
+    @UseGuards(JwtAuthGuard)
+    toggleSaveVideo(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+        return this.videosService.toggleSaveVideo(id, req.user.sub, req.user?.role);
+    }
+
+    /**
      * Authenticated: Get single video stream details
      */
     @Get(':id')
     @UseGuards(JwtAuthGuard)
-    findOne(@Param('id') id: string) {
-        return this.videosService.findOne(id);
+    findOne(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+        return this.videosService.findOne(id, req.user?.sub);
     }
 
     /**

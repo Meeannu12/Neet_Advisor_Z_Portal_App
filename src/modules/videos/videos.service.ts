@@ -1,9 +1,15 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+    BadRequestException,
+    ForbiddenException,
+    Injectable,
+    NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository, SelectQueryBuilder } from 'typeorm';
+import { In, ObjectLiteral, Repository, SelectQueryBuilder } from 'typeorm';
 import { randomUUID } from 'crypto';
 
 import { Video } from './entities/video.entity.js';
+import { SavedVideo } from './entities/saved-video.entity.js';
 import { User } from '../users/entities/user.entity.js';
 import { CreateVideoDto } from './dto/create-video.dto.js';
 import { BaseVideoQueryDto, QueryVideosDto, QueryVideoSectionsDto } from './dto/query-videos.dto.js';
@@ -30,8 +36,13 @@ export interface VideoResponse {
     session: string;
     category: string;
     counsellingType: string | null;
+    saved: boolean;
     createdAt: Date;
     updatedAt: Date;
+}
+
+export interface SavedVideoResponse extends VideoResponse {
+    savedAt: Date;
 }
 
 export interface VideoFilterOptions {
@@ -54,6 +65,7 @@ export interface VideoSectionItem {
     session: string;
     category: string;
     counsellingType: string | null;
+    saved: boolean;
     createdAt: Date;
 }
 
@@ -66,6 +78,8 @@ export class VideosService {
     constructor(
         @InjectRepository(Video)
         private readonly videoRepository: Repository<Video>,
+        @InjectRepository(SavedVideo)
+        private readonly savedVideoRepository: Repository<SavedVideo>,
         @InjectRepository(User)
         private readonly userRepository: Repository<User>,
         private readonly coursesService: CoursesService,
@@ -90,9 +104,29 @@ export class VideosService {
     }
 
     /**
+     * Batch-fetches saved video IDs for a user to avoid N+1 queries
+     */
+    private async getSavedVideoIdSet(
+        userId: string | undefined,
+        videoIds: string[],
+    ): Promise<Set<string>> {
+        if (!userId || videoIds.length === 0) {
+            return new Set();
+        }
+
+        const uniqueIds = Array.from(new Set(videoIds));
+        const rows = await this.savedVideoRepository.find({
+            where: { userId, videoId: In(uniqueIds) },
+            select: { videoId: true },
+        });
+
+        return new Set(rows.map((r) => r.videoId));
+    }
+
+    /**
      * Formats video entity into clean flat JSON without foreign keys or nested objects
      */
-    private formatVideoResponse(video: Video): VideoResponse {
+    private formatVideoResponse(video: Video, saved = false): VideoResponse {
         return {
             id: video.id,
             title: video.title,
@@ -106,6 +140,7 @@ export class VideosService {
             session: video.session?.name || '',
             category: video.category?.name || '',
             counsellingType: video.counsellingType?.name || null,
+            saved,
             createdAt: video.createdAt,
             updatedAt: video.updatedAt,
         };
@@ -114,7 +149,7 @@ export class VideosService {
     /**
      * Formats video entity into lightweight card item for sectioned/carousel views
      */
-    private formatVideoSectionItem(video: Video): VideoSectionItem {
+    private formatVideoSectionItem(video: Video, saved = false): VideoSectionItem {
         return {
             id: video.id,
             title: video.title,
@@ -127,6 +162,7 @@ export class VideosService {
             session: video.session?.name || '',
             category: video.category?.name || '',
             counsellingType: video.counsellingType?.name || null,
+            saved,
             createdAt: video.createdAt,
         };
     }
@@ -167,11 +203,11 @@ export class VideosService {
     /**
      * Applies common course and catalog filters to a video query builder
      */
-    private applyVideoFilters(
-        qb: SelectQueryBuilder<Video>,
+    private applyVideoFilters<T extends ObjectLiteral>(
+        qb: SelectQueryBuilder<T>,
         query: BaseVideoQueryDto,
         scopedCourse?: string,
-    ): SelectQueryBuilder<Video> {
+    ): SelectQueryBuilder<T> {
         if (scopedCourse) {
             qb.andWhere('UPPER(course.name) = UPPER(:scopedCourse)', {
                 scopedCourse,
@@ -311,9 +347,13 @@ export class VideosService {
             .take(safeLimit);
 
         const [videos, total] = await qb.getManyAndCount();
+        const savedSet = await this.getSavedVideoIdSet(
+            userId,
+            videos.map((v) => v.id),
+        );
 
         return {
-            data: videos.map((v) => this.formatVideoResponse(v)),
+            data: videos.map((v) => this.formatVideoResponse(v, savedSet.has(v.id))),
             total,
             page: safePage,
             limit: safeLimit,
@@ -376,8 +416,15 @@ export class VideosService {
               })
             : [];
 
+        const savedSet = await this.getSavedVideoIdSet(userId, [
+            ...latestVideos.map((v) => v.id),
+            ...categorizedVideos.map((v) => v.id),
+        ]);
+
         const data: Record<string, VideoSectionItem[]> = {
-            Latest: latestVideos.map((v) => this.formatVideoSectionItem(v)),
+            Latest: latestVideos.map((v) =>
+                this.formatVideoSectionItem(v, savedSet.has(v.id)),
+            ),
         };
 
         for (const video of categorizedVideos) {
@@ -386,7 +433,9 @@ export class VideosService {
             if (!data[categoryName]) {
                 data[categoryName] = [];
             }
-            data[categoryName].push(this.formatVideoSectionItem(video));
+            data[categoryName].push(
+                this.formatVideoSectionItem(video, savedSet.has(video.id)),
+            );
         }
 
         return { data };
@@ -416,7 +465,7 @@ export class VideosService {
     /**
      * Retrieves single video details by ID
      */
-    async findOne(id: string): Promise<VideoResponse> {
+    async findOne(id: string, userId?: string): Promise<VideoResponse> {
         const video = await this.videoRepository.findOne({
             where: { id },
             relations: {
@@ -432,7 +481,127 @@ export class VideosService {
             throw new NotFoundException('Video not found');
         }
 
-        return this.formatVideoResponse(video);
+        const savedSet = await this.getSavedVideoIdSet(userId, [video.id]);
+        return this.formatVideoResponse(video, savedSet.has(video.id));
+    }
+
+    /**
+     * Saves/bookmarks a video to the authenticated user's saved list (idempotent)
+     */
+    async saveVideo(
+        videoId: string,
+        userId: string,
+        userRole?: string,
+    ): Promise<{ saved: boolean; videoId: string }> {
+        const video = await this.videoRepository.findOne({
+            where: { id: videoId },
+            relations: { course: true },
+        });
+
+        if (!video) {
+            throw new NotFoundException('Video not found');
+        }
+
+        if (userRole !== UserRole.ADMIN) {
+            const scopedCourse = await this.resolveScopedCourse(undefined, userId, userRole);
+            if (
+                scopedCourse &&
+                video.course?.name?.trim().toUpperCase() !== scopedCourse.toUpperCase()
+            ) {
+                throw new ForbiddenException('You do not have access to save this video');
+            }
+        }
+
+        const existing = await this.savedVideoRepository.findOne({
+            where: { userId, videoId },
+        });
+
+        if (!existing) {
+            const record = this.savedVideoRepository.create({ userId, videoId });
+            await this.savedVideoRepository.save(record);
+        }
+
+        return { saved: true, videoId };
+    }
+
+    /**
+     * Removes a video from the authenticated user's saved list (idempotent)
+     */
+    async unsaveVideo(
+        videoId: string,
+        userId: string,
+    ): Promise<{ saved: boolean; videoId: string }> {
+        await this.savedVideoRepository.delete({ userId, videoId });
+        return { saved: false, videoId };
+    }
+
+    /**
+     * Toggles saved/bookmarked status of a video for the authenticated user
+     */
+    async toggleSaveVideo(
+        videoId: string,
+        userId: string,
+        userRole?: string,
+    ): Promise<{ saved: boolean; videoId: string }> {
+        const existing = await this.savedVideoRepository.findOne({
+            where: { userId, videoId },
+        });
+
+        if (existing) {
+            await this.savedVideoRepository.delete({ id: existing.id });
+            return { saved: false, videoId };
+        }
+
+        return this.saveVideo(videoId, userId, userRole);
+    }
+
+    /**
+     * Lists paginated videos saved by the authenticated user
+     */
+    async findSavedVideos(
+        query: QueryVideosDto,
+        userId: string,
+        userRole?: string,
+    ): Promise<{
+        data: SavedVideoResponse[];
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+    }> {
+        const safeLimit = Math.min(Math.max(Number(query.limit) || 20, 1), 100);
+        const safePage = Math.max(Number(query.page) || 1, 1);
+        const skip = (safePage - 1) * safeLimit;
+        const scopedCourse = await this.resolveScopedCourse(query.course, userId, userRole);
+
+        const qb = this.savedVideoRepository
+            .createQueryBuilder('savedVideo')
+            .innerJoinAndSelect('savedVideo.video', 'video')
+            .leftJoinAndSelect('video.course', 'course')
+            .leftJoinAndSelect('video.language', 'language')
+            .leftJoinAndSelect('video.session', 'session')
+            .leftJoinAndSelect('video.category', 'category')
+            .leftJoinAndSelect('video.counsellingType', 'counsellingType')
+            .where('savedVideo.userId = :userId', { userId });
+
+        this.applyVideoFilters(qb, query, scopedCourse);
+
+        qb.orderBy('savedVideo.createdAt', 'DESC')
+            .skip(skip)
+            .take(safeLimit);
+
+        const [savedRows, total] = await qb.getManyAndCount();
+
+        return {
+            data: savedRows.map((row) => ({
+                ...this.formatVideoResponse(row.video, true),
+                savedAt: row.createdAt,
+            })),
+            total,
+            page: safePage,
+            limit: safeLimit,
+            totalPages: Math.ceil(total / safeLimit),
+        };
     }
 
     /**
