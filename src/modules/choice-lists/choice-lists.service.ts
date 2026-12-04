@@ -3,7 +3,9 @@ import {
     ConflictException,
     ForbiddenException,
     Injectable,
+    Logger,
     NotFoundException,
+    Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
@@ -16,6 +18,8 @@ import { User } from '../users/entities/user.entity.js';
 import { CoursesService } from '../courses/courses.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import { CounsellingTypesService } from '../counselling-types/counselling-types.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { NotificationType } from '../notifications/constants/notification.constants.js';
 import { UserRole } from '../../common/constants/roles.constant.js';
 import {
     CandidateCategory,
@@ -39,6 +43,8 @@ import {
 
 @Injectable()
 export class ChoiceListsService {
+    private readonly logger = new Logger(ChoiceListsService.name);
+
     constructor(
         @InjectRepository(ChoiceList)
         private readonly choiceListRepository: Repository<ChoiceList>,
@@ -54,6 +60,7 @@ export class ChoiceListsService {
         private readonly sessionsService: SessionsService,
         private readonly counsellingTypesService: CounsellingTypesService,
         private readonly dataSource: DataSource,
+        @Optional() private readonly notificationsService?: NotificationsService,
     ) {}
 
     private async resolveTargetUserAndCriteria(
@@ -376,13 +383,35 @@ export class ChoiceListsService {
     }
 
     async adminAssign(advisorId: string, dto: AdminAssignChoiceListDto) {
-        return this.create(
+        const created = await this.create(
             dto.userId,
             UserRole.ADMIN,
             dto,
             advisorId,
             dto.status ?? ChoiceListStatus.REVIEWED,
         );
+
+        if (this.notificationsService) {
+            try {
+                await this.notificationsService.createSystemNotification({
+                    type: NotificationType.CHOICE_LIST,
+                    title: 'New choice list assigned',
+                    message: `Your advisor assigned choice list "${created.title}".`,
+                    targetUserId: dto.userId,
+                    metadata: {
+                        choiceListId: created.id,
+                        round: created.round,
+                    },
+                });
+            } catch (error) {
+                this.logger.error(
+                    `Failed to notify user ${dto.userId} for assigned choice list ${created.id}`,
+                    error instanceof Error ? error.stack : String(error),
+                );
+            }
+        }
+
+        return created;
     }
 
     async findOne(id: string, userId: string, userRole?: string) {

@@ -8,6 +8,7 @@ import { CollegesModule } from '../colleges/colleges.module.js';
 import { CoursesModule } from '../courses/courses.module.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
 import { CounsellingTypesModule } from '../counselling-types/counselling-types.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 
 @Module({
@@ -17,6 +18,7 @@ import { RolesGuard } from '../../common/guards/roles.guard.js';
         CoursesModule,
         SessionsModule,
         CounsellingTypesModule,
+        NotificationsModule,
     ],
     controllers: [ChoiceListsController],
     providers: [ChoiceListsService, RolesGuard],

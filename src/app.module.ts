@@ -15,6 +15,7 @@ import { CounsellingTypesModule } from './modules/counselling-types/counselling-
 import { VideosModule } from './modules/videos/videos.module.js';
 import { CollegesModule } from './modules/colleges/colleges.module.js';
 import { ChoiceListsModule } from './modules/choice-lists/choice-lists.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { AdminUiModule } from './modules/admin-ui/admin-ui.module.js';
 
 @Module({
@@ -50,6 +51,7 @@ import { AdminUiModule } from './modules/admin-ui/admin-ui.module.js';
     VideosModule,
     CollegesModule,
     ChoiceListsModule,
+    NotificationsModule,
     AdminUiModule,
     RedisModule,
     AuthModule,

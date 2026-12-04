@@ -69,6 +69,12 @@ The **NEET Advisor Portal API** provides identity verification, multi-device ses
   - RBAC (`ADMIN`, `USER`), paginated user listing, and chunked `.xlsx`/`.csv` bulk user import (`POST /api/v1/users/import`) with batch course resolution.
   - Unregistered login attempts are captured as `ContactRequest` (`pending`) with automated Nodemailer SMTP alerts to managers.
 
+- 🔔 **Notifications, External App Sync & Device Security Alerts**
+  - **External App Webhook (`POST /api/v1/notifications/external`)**: Ingests notifications pushed from external/sister apps using `x-api-key` verification and `externalId` idempotency.
+  - **Device Security Alerts**: Automatically notifies the user's account when a new device logs in (`DEVICE_ADDED`), a device logs out/is removed (`DEVICE_REMOVED`), or a 4th device is blocked (`DEVICE_LIMIT_BLOCKED`).
+  - **Advisor Choice-List Alert**: Notifies the target student whenever an Admin/Advisor assigns a reviewed choice list (`CHOICE_LIST`).
+  - **Strict Isolation & Cross-Device Read Sync**: Personal notifications are scoped to `targetUserId`; broadcasts match `course` & `state` (`createdAt >= user.createdAt`), with `user_notification_reads` tracking per-user read status and live updates over SSE (`GET /api/v1/notifications/stream`).
+
 ---
 
 ## 🛠️ Tech Stack
@@ -108,7 +114,7 @@ src/
 │   ├── guards/                        # Route guards (RolesGuard)
 │   └── utils/                         # Shared lookup validation & creation helpers
 ├── database/
-│   └── migrations/                    # 11 PostgreSQL schema, seed & index migrations
+│   └── migrations/                    # 13 PostgreSQL schema, seed & index migrations
 ├── mail/
 │   ├── mail.module.ts                 # Nodemailer module configuration
 │   └── mail.service.ts                # Email dispatch to managers
@@ -142,6 +148,14 @@ src/
     ├── counselling-types/             # Counselling types CRUD (Admin GET/POST, slug resolution)
     ├── courses/                       # Courses management (Admin GET/POST, batch resolution)
     ├── languages/                     # Video languages (Admin GET/POST)
+    ├── notifications/                 # Notifications, external app webhook, SSE stream & read tracking
+    │   ├── constants/                 # NotificationSource & NotificationType constants
+    │   ├── dto/                       # Query, Admin & External Webhook notification DTOs
+    │   ├── entities/                  # Notification & UserNotificationRead entities
+    │   ├── guards/                    # ExternalApiKeyGuard (x-api-key timingSafeEqual)
+    │   ├── notifications.controller.ts
+    │   ├── notifications.module.ts
+    │   └── notifications.service.ts
     ├── sessions/                      # Counseling sessions (Admin GET/POST)
     ├── storage/                       # Cloudflare R2 S3 storage client & AWS SigV4 presigner
     ├── user-devices/                  # Device tracking & multi-device limit enforcement
@@ -226,6 +240,9 @@ MANAGER_EMAILS=manager@neetadvisor.com
 WHATSAPP_API=https://api.provider.com/v1
 WHATSAPP_TOKEN=your_api_token
 WHATSAPP_OTP_TEMPLATE_ID=your_template_id
+
+# External Application Webhook Secret (POST /api/v1/notifications/external)
+EXTERNAL_NOTIFICATION_API_KEY=your_external_notification_secret_key
 ```
 
 ### 3. Run Database Migrations
@@ -414,6 +431,18 @@ npm run start:prod
 | `GET` | `/counselling-types` | Admin | List active counselling types (`All India Quota`, `State Quota`, etc.). |
 | `POST` | `/counselling-types` | Admin | Create a new counselling type (`{ "name": "Central Quota" }`). |
 
+### 🔔 Notifications & External Sync (`/notifications`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/notifications/external` | `x-api-key` Header | Webhook for external/sister apps to push notifications (`externalId` idempotency, optional `course`, `targetState`, `targetUserId`/`targetUserNumber`, `actionUrl`). |
+| `POST` | `/notifications` | Admin | Create a manual or broadcast notification. |
+| `GET` | `/notifications` | Authenticated | Fetch paginated notifications visible to the current user (`isRead` + `unreadCount`), isolated from other users' personal alerts. |
+| `GET` | `/notifications/unread-count` | Authenticated | Get unread notification count for bell badge. |
+| `GET` | `/notifications/stream` | Authenticated | Live Server-Sent Events (SSE) stream for real-time bell updates. |
+| `PATCH` | `/notifications/read-all` | Authenticated | Mark all visible notifications as read for the current user. |
+| `PATCH` | `/notifications/:id/read` | Authenticated | Mark a single visible notification as read. |
+
 ---
 
 ## 📥 Bulk Import Specifications
@@ -454,7 +483,7 @@ Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-dat
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run unit tests with Vitest (18 test suites, 38 tests)
+# Run unit tests with Vitest (20 test suites, 46 tests)
 npm test
 
 # Run tests in watch mode
