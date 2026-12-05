@@ -13,6 +13,7 @@ export const NotificationType = {
     EXTERNAL_ALERT: 'EXTERNAL_ALERT',
     ADMIN_NOTICE: 'ADMIN_NOTICE',
     CHOICE_LIST: 'CHOICE_LIST',
+    VIDEO_ADDED: 'VIDEO_ADDED',
 } as const;
 export type NotificationType =
     (typeof NotificationType)[keyof typeof NotificationType];

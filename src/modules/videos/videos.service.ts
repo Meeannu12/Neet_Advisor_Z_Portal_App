@@ -2,7 +2,9 @@ import {
     BadRequestException,
     ForbiddenException,
     Injectable,
+    Logger,
     NotFoundException,
+    Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, ObjectLiteral, Repository, SelectQueryBuilder } from 'typeorm';
@@ -22,6 +24,8 @@ import { SessionsService } from '../sessions/sessions.service.js';
 import { CategoriesService } from '../categories/categories.service.js';
 import { CounsellingTypesService } from '../counselling-types/counselling-types.service.js';
 import { StorageService, PresignedUrlResult } from '../storage/storage.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { NotificationType } from '../notifications/constants/notification.constants.js';
 
 export interface VideoResponse {
     id: string;
@@ -75,6 +79,8 @@ export interface VideoSectionsResponse {
 
 @Injectable()
 export class VideosService {
+    private readonly logger = new Logger(VideosService.name);
+
     constructor(
         @InjectRepository(Video)
         private readonly videoRepository: Repository<Video>,
@@ -88,6 +94,7 @@ export class VideosService {
         private readonly categoriesService: CategoriesService,
         private readonly counsellingTypesService: CounsellingTypesService,
         private readonly storageService: StorageService,
+        @Optional() private readonly notificationsService?: NotificationsService,
     ) { }
 
     /**
@@ -314,6 +321,32 @@ export class VideosService {
                 counsellingType: true,
             },
         });
+
+        if (this.notificationsService) {
+            try {
+                const categoryPrefix = full.category?.name ? `${full.category.name} ` : '';
+                await this.notificationsService.createSystemNotification({
+                    type: NotificationType.VIDEO_ADDED,
+                    title: 'New video uploaded',
+                    message: `New ${categoryPrefix}video: ${full.title}`,
+                    targetUserId: null,
+                    courseId: course.id,
+                    metadata: {
+                        videoId: full.id,
+                        course: full.course?.name || '',
+                        category: full.category?.name || '',
+                        session: full.session?.name || '',
+                        language: full.language?.name || '',
+                        counsellingType: full.counsellingType?.name || null,
+                    },
+                });
+            } catch (error) {
+                this.logger.error(
+                    `Failed to create VIDEO_ADDED notification for video ${full.id}`,
+                    error instanceof Error ? error.stack : String(error),
+                );
+            }
+        }
 
         return this.formatVideoResponse(full);
     }

@@ -72,7 +72,7 @@ The **NEET Advisor Portal API** provides identity verification, multi-device ses
 - 🔔 **Notifications, External App Sync & Device Security Alerts**
   - **External App Webhook (`POST /api/v1/notifications/external`)**: Ingests notifications pushed from external/sister apps using `x-api-key` verification and `externalId` idempotency.
   - **Device Security Alerts**: Automatically notifies the user's account when a new device logs in (`DEVICE_ADDED`), a device logs out/is removed (`DEVICE_REMOVED`), or a 4th device is blocked (`DEVICE_LIMIT_BLOCKED`).
-  - **Advisor Choice-List Alert**: Notifies the target student whenever an Admin/Advisor assigns a reviewed choice list (`CHOICE_LIST`).
+  - **Advisor Choice-List & Video Upload Alerts**: Notifies the target student whenever an Admin/Advisor assigns a reviewed choice list (`CHOICE_LIST`), and notifies course-matching students whenever an Admin uploads a new video (`VIDEO_ADDED`).
   - **Strict Isolation & Cross-Device Read Sync**: Personal notifications are scoped to `targetUserId`; broadcasts match `course` & `state` (`createdAt >= user.createdAt`), with `user_notification_reads` tracking per-user read status and live updates over SSE (`GET /api/v1/notifications/stream`).
 
 ---
@@ -483,7 +483,7 @@ Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-dat
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run unit tests with Vitest (20 test suites, 46 tests)
+# Run unit tests with Vitest (20 test suites, 47 tests)
 npm test
 
 # Run tests in watch mode

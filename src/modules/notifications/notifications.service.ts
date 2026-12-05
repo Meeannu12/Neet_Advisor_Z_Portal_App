@@ -25,7 +25,9 @@ export interface CreateSystemNotificationInput {
     type: NotificationType;
     title: string;
     message: string;
-    targetUserId: string;
+    targetUserId?: string | null;
+    courseId?: string | null;
+    targetState?: string | null;
     actorDeviceId?: string | null;
     metadata?: Record<string, unknown> | null;
 }
@@ -189,9 +191,9 @@ export class NotificationsService {
             type: input.type,
             title: input.title,
             message: input.message,
-            targetUserId: input.targetUserId,
-            courseId: null,
-            targetState: null,
+            targetUserId: input.targetUserId ?? null,
+            courseId: input.courseId ?? null,
+            targetState: input.targetState ?? null,
             actorDeviceId: input.actorDeviceId ?? null,
             metadata: input.metadata ?? null,
         });

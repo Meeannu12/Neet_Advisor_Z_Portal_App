@@ -14,6 +14,8 @@ import { SessionsService } from '../sessions/sessions.service.js';
 import { CategoriesService } from '../categories/categories.service.js';
 import { CounsellingTypesService } from '../counselling-types/counselling-types.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { NotificationType } from '../notifications/constants/notification.constants.js';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
 
 describe('VideosService', () => {
@@ -60,6 +62,9 @@ describe('VideosService', () => {
         findExistingOrThrow: ReturnType<typeof vi.fn>;
         findAll: ReturnType<typeof vi.fn>;
     };
+    let notificationsServiceMock: {
+        createSystemNotification: ReturnType<typeof vi.fn>;
+    };
 
     beforeEach(async () => {
         videoRepositoryMock = {
@@ -103,6 +108,9 @@ describe('VideosService', () => {
             findExistingOrThrow: vi.fn().mockResolvedValue({ id: 'ct-1', name: 'AIQ' }),
             findAll: vi.fn().mockResolvedValue([{ name: 'AIQ', slug: 'aiq', isActive: true }]),
         };
+        notificationsServiceMock = {
+            createSystemNotification: vi.fn().mockResolvedValue({ id: 'notif-vid-1' }),
+        };
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
@@ -145,6 +153,10 @@ describe('VideosService', () => {
                         generatePresignedUploadUrl: vi.fn(),
                         deleteFile: vi.fn(),
                     },
+                },
+                {
+                    provide: NotificationsService,
+                    useValue: notificationsServiceMock,
                 },
             ],
         }).compile();
@@ -346,6 +358,13 @@ describe('VideosService', () => {
         expect(counsellingTypesServiceMock.findExistingOrThrow).toHaveBeenCalledWith('AIQ');
         expect(created.counsellingType).toBe('AIQ');
         expect(created.saved).toBe(false);
+        expect(notificationsServiceMock.createSystemNotification).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: NotificationType.VIDEO_ADDED,
+                targetUserId: null,
+                courseId: 'course-1',
+            }),
+        );
     });
 
     it('throws BadRequestException when any reference field does not exist', async () => {

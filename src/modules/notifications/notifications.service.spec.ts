@@ -171,4 +171,38 @@ describe('NotificationsService', () => {
         expect(event.type).toBe(NotificationType.DEVICE_ADDED);
         expect((event.data as { title: string }).title).toBe('Your device added');
     });
+
+    it('delivers course-scoped VIDEO_ADDED broadcast only to users of that course', async () => {
+        userRepoMock.findOne.mockResolvedValueOnce({
+            id: 'user-ug',
+            courseId: 'course-ug',
+            state: 'Maharashtra',
+            createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        });
+
+        const nextEventPromise = firstValueFrom(service.streamForUser('user-ug').pipe(take(1)));
+        await new Promise((r) => setTimeout(r, 10));
+
+        // PG video broadcast should be skipped for UG user
+        await service.createSystemNotification({
+            type: NotificationType.VIDEO_ADDED,
+            title: 'New video uploaded',
+            message: 'PG video',
+            targetUserId: null,
+            courseId: 'course-pg',
+        });
+
+        // UG video broadcast should be delivered
+        await service.createSystemNotification({
+            type: NotificationType.VIDEO_ADDED,
+            title: 'New video uploaded',
+            message: 'UG video',
+            targetUserId: null,
+            courseId: 'course-ug',
+        });
+
+        const event = await nextEventPromise;
+        expect(event.type).toBe(NotificationType.VIDEO_ADDED);
+        expect((event.data as { message: string }).message).toBe('UG video');
+    });
 });

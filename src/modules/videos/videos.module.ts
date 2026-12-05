@@ -11,6 +11,7 @@ import { SessionsModule } from '../sessions/sessions.module.js';
 import { CategoriesModule } from '../categories/categories.module.js';
 import { CounsellingTypesModule } from '../counselling-types/counselling-types.module.js';
 import { StorageModule } from '../storage/storage.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 
 @Module({
@@ -22,6 +23,7 @@ import { RolesGuard } from '../../common/guards/roles.guard.js';
         CategoriesModule,
         CounsellingTypesModule,
         StorageModule,
+        NotificationsModule,
     ],
     controllers: [VideosController],
     providers: [VideosService, RolesGuard],
