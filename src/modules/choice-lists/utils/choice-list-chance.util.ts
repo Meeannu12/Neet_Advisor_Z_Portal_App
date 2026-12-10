@@ -1,7 +1,7 @@
 import { ChanceTag } from '../../colleges/constants/counselling.constants.js';
 
 export function computeChanceTag(
-    neetRank: number,
+    neetRank?: number | null,
     closingRank?: number | null,
 ): ChanceTag {
     if (!neetRank || neetRank <= 0 || !closingRank || closingRank <= 0) {

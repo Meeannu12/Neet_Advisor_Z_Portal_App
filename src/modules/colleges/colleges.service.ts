@@ -24,7 +24,10 @@ import {
     CounsellingRound,
     InstituteType,
 } from './constants/counselling.constants.js';
-import { parseCollegeImportFile } from './utils/college-import-parser.util.js';
+import {
+    parseCollegeImportFile,
+    ROUND_IMPORT_MAPPINGS,
+} from './utils/college-import-parser.util.js';
 
 export interface CollegeImportResult {
     totalRows: number;
@@ -439,6 +442,147 @@ export class CollegesService {
         };
     }
 
+    private parseImportInteger(
+        raw: string | undefined,
+        min: number,
+        fieldLabel: string,
+    ): { value?: number; error?: string } {
+        const trimmed = raw?.trim();
+        if (!trimmed) {
+            return {};
+        }
+
+        const parsed = Number(trimmed);
+        if (!Number.isInteger(parsed) || parsed < min) {
+            return { error: `Invalid ${fieldLabel} "${trimmed}"` };
+        }
+
+        return { value: parsed };
+    }
+
+    private extractRowCutoffs(
+        d: Record<string, string>,
+        validRounds: Set<string>,
+        validCategories: Set<string>,
+    ): { cutoffs: UpsertClosingRankDto[]; error?: string } {
+        const rawEntries: Array<{
+            round: CounsellingRound;
+            closingRaw: string;
+            openingRaw?: string;
+            scoreRaw?: string;
+            labelPrefix: string;
+        }> = [];
+
+        const hasLegacyRoundTarget = Boolean(d.round || d.closingrank);
+
+        for (const { prefix, round } of ROUND_IMPORT_MAPPINGS) {
+            const closingRaw = d[`${prefix}closingrank`] || d[prefix] || '';
+            const perRoundOpeningRaw = d[`${prefix}openingrank`] || '';
+            const perRoundScoreRaw = d[`${prefix}closingscore`] || '';
+
+            if (!closingRaw && !perRoundOpeningRaw && !perRoundScoreRaw) {
+                continue;
+            }
+
+            if (!closingRaw) {
+                return {
+                    cutoffs: [],
+                    error: `${prefix}ClosingRank is required when ${prefix}OpeningRank or ${prefix}ClosingScore is provided`,
+                };
+            }
+
+            rawEntries.push({
+                round,
+                closingRaw,
+                openingRaw: perRoundOpeningRaw || (!hasLegacyRoundTarget ? d.openingrank : ''),
+                scoreRaw: perRoundScoreRaw || (!hasLegacyRoundTarget ? d.closingscore : ''),
+                labelPrefix: prefix,
+            });
+        }
+
+        if (hasLegacyRoundTarget || (rawEntries.length === 0 && (d.openingrank || d.closingscore))) {
+            const legacyRound = d.round?.toUpperCase();
+            if (!legacyRound || !validRounds.has(legacyRound) || !d.closingrank) {
+                return {
+                    cutoffs: [],
+                    error: 'Invalid cutoff round or closingRank',
+                };
+            }
+
+            rawEntries.push({
+                round: legacyRound as CounsellingRound,
+                closingRaw: d.closingrank,
+                openingRaw: d.openingrank,
+                scoreRaw: d.closingscore,
+                labelPrefix: legacyRound,
+            });
+        }
+
+        if (rawEntries.length === 0) {
+            return { cutoffs: [] };
+        }
+
+        const session = d.session?.trim();
+        const category = d.candidatecategory?.trim().toUpperCase();
+        if (!session || !category || !validCategories.has(category)) {
+            return {
+                cutoffs: [],
+                error: 'Valid session and candidateCategory are required when round cutoffs are provided',
+            };
+        }
+
+        const cutoffs: UpsertClosingRankDto[] = [];
+        const seenRounds = new Set<CounsellingRound>();
+
+        for (const entry of rawEntries) {
+            if (seenRounds.has(entry.round)) {
+                return {
+                    cutoffs: [],
+                    error: `Duplicate cutoff entry for ${entry.round} in the same row`,
+                };
+            }
+            seenRounds.add(entry.round);
+
+            const closingParsed = this.parseImportInteger(
+                entry.closingRaw,
+                1,
+                `${entry.labelPrefix} closingRank`,
+            );
+            if (closingParsed.error || closingParsed.value === undefined) {
+                return { cutoffs: [], error: closingParsed.error ?? 'Invalid closingRank' };
+            }
+
+            const openingParsed = this.parseImportInteger(
+                entry.openingRaw,
+                1,
+                `${entry.labelPrefix} openingRank`,
+            );
+            if (openingParsed.error) {
+                return { cutoffs: [], error: openingParsed.error };
+            }
+
+            const scoreParsed = this.parseImportInteger(
+                entry.scoreRaw,
+                0,
+                `${entry.labelPrefix} closingScore`,
+            );
+            if (scoreParsed.error) {
+                return { cutoffs: [], error: scoreParsed.error };
+            }
+
+            cutoffs.push({
+                session,
+                round: entry.round,
+                candidateCategory: category as CandidateCategory,
+                openingRank: openingParsed.value,
+                closingRank: closingParsed.value,
+                closingScore: scoreParsed.value,
+            });
+        }
+
+        return { cutoffs };
+    }
+
     async importColleges(buffer: Buffer, originalName: string): Promise<CollegeImportResult> {
         const parsedRows = await parseCollegeImportFile(buffer, originalName);
         const result: CollegeImportResult = {
@@ -459,6 +603,18 @@ export class CollegesService {
                 result.errors.push({ row: row.rowNumber, reason });
             };
 
+            if (
+                !d.collegename ||
+                !d.state ||
+                !d.course ||
+                !d.programname ||
+                !d.counsellingtype ||
+                !d.quotaname
+            ) {
+                addError('Missing required college or seat fields');
+                continue;
+            }
+
             const instituteType = d.institutetype?.toUpperCase();
             if (!instituteType || !validInstituteTypes.has(instituteType)) {
                 addError(`Invalid instituteType "${d.institutetype}"`);
@@ -466,8 +622,18 @@ export class CollegesService {
             }
 
             const annualTuitionFee = Number(d.annualtuitionfee);
-            if (!Number.isFinite(annualTuitionFee) || annualTuitionFee < 0) {
+            if (!d.annualtuitionfee || !Number.isFinite(annualTuitionFee) || annualTuitionFee < 0) {
                 addError('Invalid annualTuitionFee');
+                continue;
+            }
+
+            const { cutoffs, error: cutoffError } = this.extractRowCutoffs(
+                d,
+                validRounds,
+                validCategories,
+            );
+            if (cutoffError) {
+                addError(cutoffError);
                 continue;
             }
 
@@ -498,24 +664,8 @@ export class CollegesService {
                     isOpenState: d.isopenstate?.toLowerCase() === 'true',
                 });
 
-                if (d.session && d.round && d.candidatecategory && d.closingrank) {
-                    const round = d.round.toUpperCase();
-                    const category = d.candidatecategory.toUpperCase();
-                    const closingRank = Number(d.closingrank);
-
-                    if (!validRounds.has(round) || !validCategories.has(category) || !Number.isFinite(closingRank)) {
-                        addError('Invalid cutoff session/round/category/closingRank');
-                        continue;
-                    }
-
-                    await this.upsertClosingRank(seat.id, {
-                        session: d.session,
-                        round: round as CounsellingRound,
-                        candidateCategory: category as CandidateCategory,
-                        openingRank: d.openingrank ? Number(d.openingrank) : undefined,
-                        closingRank,
-                        closingScore: d.closingscore ? Number(d.closingscore) : undefined,
-                    });
+                for (const cutoff of cutoffs) {
+                    await this.upsertClosingRank(seat.id, cutoff);
                 }
 
                 result.processed++;

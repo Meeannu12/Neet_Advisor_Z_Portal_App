@@ -7,6 +7,7 @@ import {
     Patch,
     Post,
     Put,
+    Query,
     Req,
     Res,
     UseGuards,
@@ -19,8 +20,13 @@ import {
     AutoGenerateChoiceListDto,
     CreateChoiceListDto,
     DuplicateChoiceListDto,
+    QueryChoiceListDetailDto,
+    QueryExportChoiceListDto,
     ReorderChoiceListDto,
+    ReportChoiceItemErrorDto,
     SaveChoiceListDto,
+    SaveFilterPresetDto,
+    UpdateChoiceListItemDto,
 } from './dto/choice-list.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
@@ -70,8 +76,21 @@ export class ChoiceListsController {
     }
 
     @Get(':id')
-    findOne(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
-        return this.choiceListsService.findOne(id, req.user.sub, req.user.role);
+    findOne(
+        @Req() req: AuthenticatedRequest,
+        @Param('id') id: string,
+        @Query() query?: QueryChoiceListDetailDto,
+    ) {
+        return this.choiceListsService.findOne(id, req.user.sub, req.user.role, query);
+    }
+
+    @Patch(':id')
+    update(
+        @Req() req: AuthenticatedRequest,
+        @Param('id') id: string,
+        @Body() dto: SaveChoiceListDto,
+    ) {
+        return this.choiceListsService.save(id, req.user.sub, req.user.role, dto);
     }
 
     @Put(':id/save')
@@ -83,6 +102,30 @@ export class ChoiceListsController {
         return this.choiceListsService.save(id, req.user.sub, req.user.role, dto);
     }
 
+    @Get(':id/filter-options')
+    getFilterOptions(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+        return this.choiceListsService.getFilterOptions(id, req.user.sub, req.user.role);
+    }
+
+    @Get(':id/filter-preset')
+    getFilterPreset(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+        return this.choiceListsService.getFilterPreset(id, req.user.sub, req.user.role);
+    }
+
+    @Put(':id/filter-preset')
+    saveFilterPreset(
+        @Req() req: AuthenticatedRequest,
+        @Param('id') id: string,
+        @Body() dto: SaveFilterPresetDto,
+    ) {
+        return this.choiceListsService.saveFilterPreset(
+            id,
+            req.user.sub,
+            req.user.role,
+            dto,
+        );
+    }
+
     @Post(':id/items')
     addItems(
         @Req() req: AuthenticatedRequest,
@@ -90,6 +133,38 @@ export class ChoiceListsController {
         @Body() dto: AddChoiceListItemsDto,
     ) {
         return this.choiceListsService.addItems(id, req.user.sub, req.user.role, dto);
+    }
+
+    @Patch(':id/items/:itemId')
+    updateItem(
+        @Req() req: AuthenticatedRequest,
+        @Param('id') id: string,
+        @Param('itemId') itemId: string,
+        @Body() dto: UpdateChoiceListItemDto,
+    ) {
+        return this.choiceListsService.updateItem(
+            id,
+            itemId,
+            req.user.sub,
+            req.user.role,
+            dto,
+        );
+    }
+
+    @Post(':id/items/:itemId/report-error')
+    reportItemError(
+        @Req() req: AuthenticatedRequest,
+        @Param('id') id: string,
+        @Param('itemId') itemId: string,
+        @Body() dto: ReportChoiceItemErrorDto,
+    ) {
+        return this.choiceListsService.reportItemError(
+            id,
+            itemId,
+            req.user.sub,
+            req.user.role,
+            dto,
+        );
     }
 
     @Patch(':id/reorder')
@@ -120,21 +195,22 @@ export class ChoiceListsController {
     }
 
     @Get(':id/export')
-    async exportExcel(
+    async exportChoiceList(
         @Req() req: AuthenticatedRequest,
         @Param('id') id: string,
+        @Query() query: QueryExportChoiceListDto,
         @Res() res: Response,
     ) {
-        const { fileName, buffer } = await this.choiceListsService.exportExcel(
-            id,
-            req.user.sub,
-            req.user.role,
-        );
+        const format = query?.format ?? 'xlsx';
+        const { fileName, contentType, buffer } =
+            await this.choiceListsService.exportChoiceList(
+                id,
+                req.user.sub,
+                req.user.role,
+                format,
+            );
 
-        res.setHeader(
-            'Content-Type',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        );
+        res.setHeader('Content-Type', contentType);
         res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
         res.send(buffer);
     }

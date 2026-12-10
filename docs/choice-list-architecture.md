@@ -81,7 +81,7 @@ Stores round-by-round previous year cutoffs for rank matching and chance calcula
 - `id` (`uuid`, PK)
 - `collegeSeatId` (`FK -> college_seats`)
 - `sessionId` (`FK -> sessions` — e.g., `2025`, `2024`)
-- `round` (`ROUND_1` | `ROUND_2` | `ROUND_3` | `STRAY`)
+- `round` (`ROUND_1` | `ROUND_2` | `ROUND_3` | `ROUND_4` | `ROUND_5` | `STRAY`)
 - `candidateCategory` (`GEN` | `EWS` | `OBC` | `SC` | `ST` | `PWD`)
 - `openingRank` (`int`, nullable)
 - `closingRank` (`int`)
@@ -99,7 +99,7 @@ Stores round-by-round previous year cutoffs for rank matching and chance calcula
 - `courseId` (`FK -> courses`)
 - `sessionId` (`FK -> sessions`)
 - `counsellingTypeId` (`FK -> counselling_types`, nullable for mixed lists)
-- `round` (`ROUND_1` | `ROUND_2` | `ROUND_3` | `STRAY`)
+- `round` (`ROUND_1` | `ROUND_2` | `ROUND_3` | `ROUND_4` | `ROUND_5` | `STRAY`)
 - **Criteria Snapshot used to build/evaluate the list:**
   - `neetRank` (`int`)
   - `candidateCategory` (`GEN` | `EWS` | `OBC` | `SC` | `ST` | `PWD`)

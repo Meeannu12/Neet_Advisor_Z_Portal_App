@@ -1,11 +1,31 @@
 import { BadRequestException } from '@nestjs/common';
 import { parse } from 'csv-parse/sync';
 import ExcelJS from 'exceljs';
+import { CounsellingRound } from '../constants/counselling.constants.js';
 
 export interface ParsedCollegeRow {
     rowNumber: number;
     data: Record<string, string>;
 }
+
+export const ROUND_IMPORT_MAPPINGS: ReadonlyArray<{
+    prefix: string;
+    round: CounsellingRound;
+}> = [
+    { prefix: 'round1', round: CounsellingRound.ROUND_1 },
+    { prefix: 'round2', round: CounsellingRound.ROUND_2 },
+    { prefix: 'round3', round: CounsellingRound.ROUND_3 },
+    { prefix: 'round4', round: CounsellingRound.ROUND_4 },
+    { prefix: 'round5', round: CounsellingRound.ROUND_5 },
+    { prefix: 'stray', round: CounsellingRound.STRAY },
+];
+
+const HORIZONTAL_ROUND_HEADERS = ROUND_IMPORT_MAPPINGS.flatMap(({ prefix }) => [
+    prefix,
+    `${prefix}openingrank`,
+    `${prefix}closingrank`,
+    `${prefix}closingscore`,
+]);
 
 const REQUIRED_HEADERS = [
     'collegename',
@@ -38,6 +58,7 @@ const ALLOWED_HEADERS = [
     'openingrank',
     'closingrank',
     'closingscore',
+    ...HORIZONTAL_ROUND_HEADERS,
 ];
 
 export async function parseCollegeImportFile(
@@ -78,8 +99,16 @@ export async function parseCollegeImportFile(
     const headers = rows[0].map((header) =>
         String(header ?? '')
             .trim()
-            .toLowerCase(),
+            .toLowerCase()
+            .replace(/[\s_-]+/g, ''),
     );
+
+    const duplicateHeaders = headers.filter(
+        (header, index) => header && headers.indexOf(header) !== index,
+    );
+    if (duplicateHeaders.length > 0) {
+        throw new BadRequestException(`Duplicate columns: ${[...new Set(duplicateHeaders)].join(', ')}`);
+    }
 
     const missingHeaders = REQUIRED_HEADERS.filter((required) => !headers.includes(required));
     if (missingHeaders.length > 0) {

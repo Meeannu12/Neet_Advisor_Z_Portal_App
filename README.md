@@ -99,13 +99,14 @@ The **NEET Advisor Portal API** provides identity verification, multi-device ses
 
 ```text
 docs/
-└── choice-list-architecture.md        # Choice list & cross-device sync architecture spec
+├── choice-list-architecture.md        # Choice list & cross-device sync architecture spec
+└── colleges-and-choice-lists-api.md   # Complete Colleges, Cutoffs & Choice Lists API guide
 colleges-dummy-data.csv                # Sample CSV for POST /api/v1/colleges/import
 
 src/
 ├── app.controller.ts                  # Root healthcheck controller (/api/v1)
 ├── app.module.ts                      # Application root module
-├── data-source.ts                     # TypeORM CLI DataSource configuration (14 entities)
+├── data-source.ts                     # TypeORM CLI DataSource configuration (16 entities)
 ├── main.ts                            # Bootstrap entry point (/api/v1 prefix, CORS, ValidationPipe)
 ├── common/
 │   ├── constants/                     # Role constants (ADMIN, USER)

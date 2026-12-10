@@ -17,6 +17,7 @@ import type {
     CandidateCategory,
     ChoiceListStatus,
     CounsellingRound,
+    RankType,
 } from '../../colleges/constants/counselling.constants.js';
 import type { ChoiceListItem } from './choice-list-item.entity.js';
 
@@ -66,17 +67,32 @@ export class ChoiceList {
     @Column({ type: 'varchar', length: 20, default: 'ROUND_1' })
     round!: CounsellingRound;
 
-    @Column({ type: 'int' })
-    neetRank!: number;
+    @Column({ type: 'int', nullable: true })
+    neetRank!: number | null;
 
-    @Column({ type: 'varchar', length: 20 })
-    candidateCategory!: CandidateCategory;
+    @Column({ type: 'varchar', length: 20, default: 'AIR' })
+    rankType!: RankType;
 
-    @Column({ type: 'varchar', length: 100 })
-    domicileState!: string;
+    @Column({ type: 'varchar', length: 20, nullable: true })
+    candidateCategory!: CandidateCategory | null;
+
+    @Column({ type: 'varchar', length: 100, nullable: true })
+    domicileState!: string | null;
 
     @Column({ type: 'int', nullable: true })
     maxAnnualBudget!: number | null;
+
+    @Column({ type: 'jsonb', nullable: true })
+    selectedCourses!: string[] | null;
+
+    @Column({ type: 'jsonb', nullable: true })
+    selectedInstituteTypes!: string[] | null;
+
+    @Column({ type: 'jsonb', nullable: true })
+    selectedInstituteStates!: string[] | null;
+
+    @Column({ type: 'jsonb', nullable: true })
+    selectedQuotas!: string[] | null;
 
     @Column({ type: 'varchar', length: 20, default: 'DRAFT' })
     @Index()

@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { BadRequestException } from '@nestjs/common';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
 import { CollegesService } from './colleges.service.js';
 import { College } from './entities/college.entity.js';
@@ -9,6 +10,7 @@ import { User } from '../users/entities/user.entity.js';
 import { CoursesService } from '../courses/courses.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import { CounsellingTypesService } from '../counselling-types/counselling-types.service.js';
+import { parseCollegeImportFile } from './utils/college-import-parser.util.js';
 
 describe('CollegesService', () => {
     let service: CollegesService;
@@ -134,5 +136,167 @@ describe('CollegesService', () => {
             minScan: 5000,
             maxScan: 15000,
         });
+    });
+
+    it('imports all populated horizontal rounds (round 1 to round 5) from a single row', async () => {
+        collegeRepoMock.findOne
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ id: 'college-1', name: 'GMC Mumbai', state: 'Maharashtra' });
+        seatRepoMock.findOne
+            .mockResolvedValueOnce(null)
+            .mockResolvedValue({ id: 'seat-1' });
+        closingRankRepoMock.findOne.mockResolvedValue(null);
+
+        const csv = [
+            'collegeName,state,instituteType,course,programName,counsellingType,quotaName,annualTuitionFee,session,candidateCategory,round1OpeningRank,round1ClosingRank,round1ClosingScore,round2OpeningRank,round2ClosingRank,round2ClosingScore,round3ClosingRank,round4OpeningRank,round4ClosingRank,round4ClosingScore,round5OpeningRank,round5ClosingRank,round5ClosingScore',
+            'GMC Mumbai,Maharashtra,GOVT,UG,MBBS,State Quota,Maharashtra 85%,138300,2025-26,OBC,3200,12450,656,12451,13200,654,,14101,14850,649,14851,15100,647',
+        ].join('\n');
+
+        const result = await service.importColleges(Buffer.from(csv), 'colleges.csv');
+
+        expect(result).toEqual({
+            totalRows: 1,
+            processed: 1,
+            skipped: 0,
+            errors: [],
+        });
+        expect(closingRankRepoMock.save).toHaveBeenCalledTimes(4);
+        expect(closingRankRepoMock.create).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({
+                round: 'ROUND_1',
+                candidateCategory: 'OBC',
+                openingRank: 3200,
+                closingRank: 12450,
+                closingScore: 656,
+            }),
+        );
+        expect(closingRankRepoMock.create).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({
+                round: 'ROUND_2',
+                openingRank: 12451,
+                closingRank: 13200,
+                closingScore: 654,
+            }),
+        );
+        expect(closingRankRepoMock.create).toHaveBeenNthCalledWith(
+            3,
+            expect.objectContaining({
+                round: 'ROUND_4',
+                openingRank: 14101,
+                closingRank: 14850,
+                closingScore: 649,
+            }),
+        );
+        expect(closingRankRepoMock.create).toHaveBeenNthCalledWith(
+            4,
+            expect.objectContaining({
+                round: 'ROUND_5',
+                openingRank: 14851,
+                closingRank: 15100,
+                closingScore: 647,
+            }),
+        );
+    });
+
+    it('supports row-level openingRank and closingScore fallback with horizontal rounds', async () => {
+        collegeRepoMock.findOne
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ id: 'college-1' });
+        seatRepoMock.findOne
+            .mockResolvedValueOnce(null)
+            .mockResolvedValue({ id: 'seat-1' });
+        closingRankRepoMock.findOne.mockResolvedValue(null);
+
+        const csv = [
+            'collegeName,state,instituteType,course,programName,counsellingType,quotaName,annualTuitionFee,session,candidateCategory,openingRank,closingScore,round1ClosingRank,round2OpeningRank,round2ClosingRank,round2ClosingScore',
+            'GMC Mumbai,Maharashtra,GOVT,UG,MBBS,State Quota,Maharashtra 85%,138300,2025-26,OBC,3000,650,12450,12451,13200,648',
+        ].join('\n');
+
+        const result = await service.importColleges(Buffer.from(csv), 'fallback.csv');
+
+        expect(result.processed).toBe(1);
+        expect(closingRankRepoMock.create).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({
+                round: 'ROUND_1',
+                openingRank: 3000,
+                closingRank: 12450,
+                closingScore: 650,
+            }),
+        );
+        expect(closingRankRepoMock.create).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({
+                round: 'ROUND_2',
+                openingRank: 12451,
+                closingRank: 13200,
+                closingScore: 648,
+            }),
+        );
+    });
+
+    it('supports shorthand Round 1..5 headers with spaces and legacy single-round rows', async () => {
+        collegeRepoMock.findOne
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ id: 'college-1' })
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ id: 'college-1' });
+        seatRepoMock.findOne
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ id: 'seat-1' })
+            .mockResolvedValueOnce({ id: 'seat-1' })
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ id: 'seat-1' });
+        closingRankRepoMock.findOne.mockResolvedValue(null);
+
+        const csvHorizontal = [
+            'College Name,State,Institute Type,Course,Program Name,Counselling Type,Quota Name,Annual Tuition Fee,Session,Candidate Category,Round 1,Round 2,Round 3,Round 4,Round 5',
+            'AIIMS Delhi,Delhi,AIIMS,UG,MBBS,All India Quota,AIQ 100%,1628,2025-26,GEN,47,51,,,',
+        ].join('\n');
+
+        const res1 = await service.importColleges(Buffer.from(csvHorizontal), 'rounds.csv');
+        expect(res1.processed).toBe(1);
+        expect(closingRankRepoMock.save).toHaveBeenCalledTimes(2);
+
+        const csvLegacy = [
+            'collegeName,state,instituteType,course,programName,counsellingType,quotaName,annualTuitionFee,session,round,candidateCategory,closingRank',
+            'AIIMS Delhi,Delhi,AIIMS,UG,MBBS,All India Quota,AIQ 100%,1628,2025-26,ROUND_4,GEN,62',
+        ].join('\n');
+
+        const res2 = await service.importColleges(Buffer.from(csvLegacy), 'legacy.csv');
+        expect(res2.processed).toBe(1);
+        expect(closingRankRepoMock.create).toHaveBeenLastCalledWith(
+            expect.objectContaining({ round: 'ROUND_4', closingRank: 62 }),
+        );
+    });
+
+    it('skips rows with invalid round rank or missing session/category before saving', async () => {
+        const csv = [
+            'collegeName,state,instituteType,course,programName,counsellingType,quotaName,annualTuitionFee,session,candidateCategory,round1ClosingRank,round2ClosingRank',
+            'GMC Mumbai,Maharashtra,GOVT,UG,MBBS,State Quota,Maharashtra 85%,138300,2025-26,OBC,1200,abc',
+            'MAMC Delhi,Delhi,GOVT,UG,MBBS,All India Quota,AIQ 15%,2445,,GEN,145,',
+        ].join('\n');
+
+        const result = await service.importColleges(Buffer.from(csv), 'invalid.csv');
+
+        expect(result.totalRows).toBe(2);
+        expect(result.processed).toBe(0);
+        expect(result.skipped).toBe(2);
+        expect(result.errors).toHaveLength(2);
+        expect(collegeRepoMock.save).not.toHaveBeenCalled();
+        expect(closingRankRepoMock.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects duplicate normalized headers in import parser', async () => {
+        const csv = [
+            'collegeName,state,instituteType,course,programName,counsellingType,quotaName,annualTuitionFee,Round 1,round1',
+            'AIIMS Delhi,Delhi,AIIMS,UG,MBBS,All India Quota,AIQ 100%,1628,47,48',
+        ].join('\n');
+
+        await expect(
+            parseCollegeImportFile(Buffer.from(csv), 'dup.csv'),
+        ).rejects.toThrow(BadRequestException);
     });
 });

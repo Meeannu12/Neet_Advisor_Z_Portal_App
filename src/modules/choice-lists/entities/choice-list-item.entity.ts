@@ -41,6 +41,9 @@ export class ChoiceListItem {
     @Column({ type: 'varchar', length: 20, default: 'UNKNOWN' })
     chanceTag!: ChanceTag;
 
+    @Column({ type: 'varchar', length: 20, nullable: true })
+    userChanceTag!: ChanceTag | null;
+
     @Column({ type: 'text', nullable: true })
     notes!: string | null;
 

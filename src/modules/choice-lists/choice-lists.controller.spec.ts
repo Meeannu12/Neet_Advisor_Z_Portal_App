@@ -14,11 +14,17 @@ describe('ChoiceListsController', () => {
         adminAssign: vi.fn(),
         findOne: vi.fn(),
         save: vi.fn(),
+        getFilterOptions: vi.fn(),
+        getFilterPreset: vi.fn(),
+        saveFilterPreset: vi.fn(),
         addItems: vi.fn(),
+        updateItem: vi.fn(),
+        reportItemError: vi.fn(),
         reorder: vi.fn(),
         removeItem: vi.fn(),
         duplicate: vi.fn(),
         exportExcel: vi.fn(),
+        exportChoiceList: vi.fn(),
     };
 
     beforeEach(async () => {
@@ -55,5 +61,27 @@ describe('ChoiceListsController', () => {
             version: 1,
         });
         expect(result).toEqual({ id: 'list-1', version: 2 });
+    });
+
+    it('should delegate item chance update and PDF export', async () => {
+        mockService.updateItem.mockResolvedValueOnce({ data: { id: 'item-1', userChanceTag: 'SAFE' } });
+        const req = { user: { sub: 'user-1', role: 'user', deviceId: 'dev-1', tokenType: 'access' as const } };
+
+        const updated = await controller.updateItem(req as never, 'list-1', 'item-1', { userChanceTag: 'SAFE' });
+        expect(updated).toEqual({ data: { id: 'item-1', userChanceTag: 'SAFE' } });
+
+        mockService.exportChoiceList.mockResolvedValueOnce({
+            fileName: 'my-list.pdf',
+            contentType: 'application/pdf',
+            buffer: Buffer.from('%PDF-1.4'),
+        });
+        const res = {
+            setHeader: vi.fn(),
+            send: vi.fn(),
+        };
+
+        await controller.exportChoiceList(req as never, 'list-1', { format: 'pdf' }, res as never);
+        expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/pdf');
+        expect(res.send).toHaveBeenCalledWith(Buffer.from('%PDF-1.4'));
     });
 });

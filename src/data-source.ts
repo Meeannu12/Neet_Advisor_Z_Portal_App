@@ -6,6 +6,7 @@ import { Language } from './modules/languages/entities/language.entity.js';
 import { Session } from './modules/sessions/entities/session.entity.js';
 import { Category } from './modules/categories/entities/category.entity.js';
 import { CounsellingType } from './modules/counselling-types/entities/counselling-type.entity.js';
+import { UserCounsellingPreference } from './modules/counselling-types/entities/user-counselling-preference.entity.js';
 import { ContactRequest } from './modules/contact-requests/entities/contact-request.entity.js';
 import { User } from './modules/users/entities/user.entity.js';
 import { UserDevice } from './modules/user-devices/entities/user-device.entity.js';
@@ -16,6 +17,8 @@ import { CollegeSeat } from './modules/colleges/entities/college-seat.entity.js'
 import { ClosingRank } from './modules/colleges/entities/closing-rank.entity.js';
 import { ChoiceList } from './modules/choice-lists/entities/choice-list.entity.js';
 import { ChoiceListItem } from './modules/choice-lists/entities/choice-list-item.entity.js';
+import { ChoiceItemErrorReport } from './modules/choice-lists/entities/choice-item-error-report.entity.js';
+import { ChoiceListFilterPreset } from './modules/choice-lists/entities/choice-list-filter-preset.entity.js';
 import { Notification } from './modules/notifications/entities/notification.entity.js';
 import { UserNotificationRead } from './modules/notifications/entities/user-notification-read.entity.js';
 
@@ -29,6 +32,7 @@ export default new DataSource({
         Session,
         Category,
         CounsellingType,
+        UserCounsellingPreference,
         ContactRequest,
         User,
         UserDevice,
@@ -39,6 +43,8 @@ export default new DataSource({
         ClosingRank,
         ChoiceList,
         ChoiceListItem,
+        ChoiceItemErrorReport,
+        ChoiceListFilterPreset,
         Notification,
         UserNotificationRead,
     ],
