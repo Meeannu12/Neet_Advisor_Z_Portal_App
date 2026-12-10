@@ -62,6 +62,7 @@ export interface VideoSectionItem {
     title: string;
     isPremium: boolean;
     thumbnailUrl: string;
+    videoUrl: string;
     duration: number;
     durationFormatted: string;
     course: string;
@@ -162,6 +163,7 @@ export class VideosService {
             title: video.title,
             isPremium: video.isPremium,
             thumbnailUrl: video.thumbnailUrl,
+            videoUrl: video.videoUrl,
             duration: video.duration,
             durationFormatted: this.formatDuration(video.duration),
             course: video.course?.name || '',

@@ -188,6 +188,7 @@ describe('VideosService', () => {
             title: 'Kerala Notice',
             isPremium: false,
             thumbnailUrl: 'https://cdn.example.com/1.jpg',
+            videoUrl: 'https://cdn.example.com/1.mp4',
             duration: 134,
             course: { name: 'UG' },
             language: { name: 'MALAYALAM' },
@@ -201,6 +202,7 @@ describe('VideosService', () => {
             title: 'Maharashtra Registration Demo',
             isPremium: true,
             thumbnailUrl: 'https://cdn.example.com/2.jpg',
+            videoUrl: 'https://cdn.example.com/2.mp4',
             duration: 3665,
             course: { name: 'UG' },
             language: { name: 'ENGLISH' },
@@ -259,6 +261,7 @@ describe('VideosService', () => {
             title: 'Kerala Notice',
             isPremium: false,
             thumbnailUrl: 'https://cdn.example.com/1.jpg',
+            videoUrl: 'https://cdn.example.com/1.mp4',
             duration: 134,
             durationFormatted: '00:02:14',
             course: 'UG',
@@ -269,6 +272,7 @@ describe('VideosService', () => {
             saved: true,
             createdAt: createdAt1,
         });
+        expect(result.data['Registration Demos'][0].videoUrl).toBe('https://cdn.example.com/2.mp4');
         expect(result.data['Registration Demos'][0].saved).toBe(false);
         expect(result.data['Registration Demos'][0].durationFormatted).toBe('01:01:05');
     });
