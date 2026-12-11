@@ -1,5 +1,6 @@
 import {
     Injectable,
+    Logger,
     OnModuleDestroy,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -7,6 +8,7 @@ import { Redis } from 'ioredis';
 
 @Injectable()
 export class RedisService implements OnModuleDestroy {
+    private readonly logger = new Logger(RedisService.name);
     private readonly redis: Redis;
 
     constructor(private readonly configService: ConfigService) {
@@ -26,11 +28,11 @@ export class RedisService implements OnModuleDestroy {
         });
 
         this.redis.on('connect', () => {
-            console.log('Redis connected successfully');
+            this.logger.log('Redis connected successfully');
         });
 
         this.redis.on('error', (error: Error) => {
-            console.error('Redis connection error:', error.message);
+            this.logger.error(`Redis connection error: ${error.message}`);
         });
     }
 
