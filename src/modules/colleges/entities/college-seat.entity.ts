@@ -61,6 +61,9 @@ export class CollegeSeat {
     @Column({ type: 'int', nullable: true })
     hostelFee!: number | null;
 
+    @Column({ type: 'text', nullable: true })
+    hostelFeeDescription!: string | null;
+
     @Column({ type: 'int', nullable: true })
     totalSeats!: number | null;
 
@@ -72,6 +75,33 @@ export class CollegeSeat {
 
     @Column({ type: 'int', nullable: true })
     stipendAmount!: number | null;
+
+    @Column({ type: 'int', nullable: true })
+    stipendYear2!: number | null;
+
+    @Column({ type: 'int', nullable: true })
+    stipendYear3!: number | null;
+
+    @Column({ type: 'varchar', length: 50, nullable: true })
+    courseType!: string | null;
+
+    @Column({ type: 'varchar', length: 50, nullable: true })
+    degreeType!: string | null;
+
+    @Column({ type: 'text', nullable: true })
+    feeRemarks!: string | null;
+
+    @Column({ type: 'text', nullable: true })
+    stipendRemarks!: string | null;
+
+    @Column({ type: 'text', nullable: true })
+    bondRemarks!: string | null;
+
+    @Column({ type: 'jsonb', nullable: true })
+    deductionDetails!: Array<{ label: string; value: string }> | null;
+
+    @Column({ type: 'text', nullable: true })
+    remarks!: string | null;
 
     @Column({ type: 'boolean', default: false })
     @Index()

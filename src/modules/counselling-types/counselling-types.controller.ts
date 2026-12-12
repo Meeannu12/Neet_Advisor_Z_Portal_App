@@ -35,7 +35,7 @@ export class CounsellingTypesController {
 
     @Get()
     findAll() {
-        return this.counsellingTypesService.findAll();
+        return this.counsellingTypesService.findAllWithMetadata();
     }
 
     @Post()

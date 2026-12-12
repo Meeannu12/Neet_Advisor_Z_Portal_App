@@ -10,12 +10,16 @@ import {
 } from 'typeorm';
 import { CollegeSeat } from './college-seat.entity.js';
 import { Session } from '../../sessions/entities/session.entity.js';
-import type { CandidateCategory, CounsellingRound } from '../constants/counselling.constants.js';
+import type {
+    CandidateCategory,
+    CounsellingRound,
+    RankType,
+} from '../constants/counselling.constants.js';
 
 @Entity('closing_ranks')
 @Index(
     'UQ_closing_ranks_composite',
-    ['collegeSeatId', 'sessionId', 'round', 'candidateCategory'],
+    ['collegeSeatId', 'sessionId', 'round', 'candidateCategory', 'rankType'],
     { unique: true },
 )
 export class ClosingRank {
@@ -46,12 +50,22 @@ export class ClosingRank {
     @Index()
     candidateCategory!: CandidateCategory;
 
+    @Column({ type: 'varchar', length: 20, default: 'AIR' })
+    @Index()
+    rankType!: RankType;
+
+    @Column({ type: 'varchar', length: 20, nullable: true })
+    stateId!: string | null;
+
     @Column({ type: 'int', nullable: true })
     openingRank!: number | null;
 
     @Column({ type: 'int' })
     @Index()
     closingRank!: number;
+
+    @Column({ type: 'int', nullable: true })
+    displayCount!: number | null;
 
     @Column({ type: 'int', nullable: true })
     closingScore!: number | null;

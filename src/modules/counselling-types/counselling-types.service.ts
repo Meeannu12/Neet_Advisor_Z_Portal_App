@@ -21,6 +21,7 @@ import {
     normalizeInstituteTypes,
     normalizeStringList,
     resolveFlexibleSession,
+    toCanonicalSessionYear,
 } from '../colleges/utils/counselling-normalizer.util.js';
 import type { UpsertCounsellingPreferenceDto } from './dto/counselling-preference.dto.js';
 import type { QueryChoiceOptionsDto } from './dto/query-choice-options.dto.js';
@@ -88,11 +89,89 @@ export class CounsellingTypesService {
         );
     }
 
+    private inferSection(name: string, slug: string): string {
+        const key = `${name} ${slug}`.toLowerCase();
+        if (
+            key.includes('all india') ||
+            key.includes('aiq') ||
+            key.includes('deemed') ||
+            key.includes('central') ||
+            key.includes('afms') ||
+            key.includes('esic') ||
+            key.includes('aiims')
+        ) {
+            return 'Central';
+        }
+        if (key.includes('open') || key.includes('management') || key.includes('nri')) {
+            return 'Open States';
+        }
+        return 'State';
+    }
+
     async findAll(): Promise<CounsellingType[]> {
         return this.counsellingTypeRepository.find({
             where: { isActive: true },
             order: { name: 'ASC' },
         });
+    }
+
+    async findAllWithMetadata() {
+        const types = await this.findAll();
+        const [sessions, seatCourseRows] = await Promise.all([
+            this.sessionRepository
+                ? this.sessionRepository.find({
+                      where: { isActive: true },
+                      order: { name: 'DESC' },
+                  })
+                : Promise.resolve([]),
+            this.seatRepository
+                ? this.seatRepository
+                      .createQueryBuilder('seat')
+                      .innerJoin('seat.course', 'course')
+                      .select('seat.counsellingTypeId', 'counsellingTypeId')
+                      .addSelect('course.name', 'courseName')
+                      .where('seat.isActive = :active', { active: true })
+                      .distinct(true)
+                      .getRawMany<{ counsellingTypeId: string; courseName: string }>()
+                : Promise.resolve([]),
+        ]);
+
+        const courseMap = new Map<string, string[]>();
+        for (const row of seatCourseRows) {
+            const list = courseMap.get(row.counsellingTypeId) ?? [];
+            if (row.courseName && !list.includes(row.courseName)) {
+                list.push(row.courseName);
+            }
+            courseMap.set(row.counsellingTypeId, list);
+        }
+
+        const applicableSessions = sessions.map((s) => s.name);
+        const canonicalSessions = Array.from(
+            new Set([
+                ...sessions.map((s) => toCanonicalSessionYear(s.name)),
+                '2024',
+                '2025',
+                '2026',
+            ]),
+        )
+            .filter((s) => /^\d{4}$/.test(s))
+            .sort();
+
+        return {
+            data: types.map((ct) => {
+                const section = ct.section || this.inferSection(ct.name, ct.slug);
+                const courseLevels = courseMap.get(ct.id) ?? [];
+                return {
+                    ...ct,
+                    section,
+                    subtitle: section,
+                    courseLevel: courseLevels.length > 0 ? courseLevels.join(' / ') : null,
+                    courseLevels,
+                    sessions: canonicalSessions,
+                    applicableSessions,
+                };
+            }),
+        };
     }
 
     async findExistingOrThrow(nameOrSlug: string): Promise<CounsellingType> {

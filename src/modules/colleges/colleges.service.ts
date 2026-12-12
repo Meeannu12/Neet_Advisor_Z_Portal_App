@@ -23,6 +23,7 @@ import {
     CandidateCategory,
     CounsellingRound,
     InstituteType,
+    RankType,
 } from './constants/counselling.constants.js';
 import {
     parseCollegeImportFile,
@@ -190,10 +191,21 @@ export class CollegesService {
         if (existing) {
             existing.annualTuitionFee = dto.annualTuitionFee;
             existing.hostelFee = dto.hostelFee ?? existing.hostelFee;
+            existing.hostelFeeDescription =
+                dto.hostelFeeDescription?.trim() ?? existing.hostelFeeDescription;
             existing.totalSeats = dto.totalSeats ?? existing.totalSeats;
             existing.bondYears = dto.bondYears ?? existing.bondYears;
             existing.bondPenalty = dto.bondPenalty ?? existing.bondPenalty;
             existing.stipendAmount = dto.stipendAmount ?? existing.stipendAmount;
+            existing.stipendYear2 = dto.stipendYear2 ?? existing.stipendYear2;
+            existing.stipendYear3 = dto.stipendYear3 ?? existing.stipendYear3;
+            existing.courseType = dto.courseType?.trim() ?? existing.courseType;
+            existing.degreeType = dto.degreeType?.trim() ?? existing.degreeType;
+            existing.feeRemarks = dto.feeRemarks?.trim() ?? existing.feeRemarks;
+            existing.stipendRemarks = dto.stipendRemarks?.trim() ?? existing.stipendRemarks;
+            existing.bondRemarks = dto.bondRemarks?.trim() ?? existing.bondRemarks;
+            existing.deductionDetails = dto.deductionDetails ?? existing.deductionDetails;
+            existing.remarks = dto.remarks?.trim() ?? existing.remarks;
             existing.isOpenState = dto.isOpenState ?? existing.isOpenState;
             return this.seatRepository.save(existing);
         }
@@ -206,10 +218,20 @@ export class CollegesService {
             quotaName,
             annualTuitionFee: dto.annualTuitionFee,
             hostelFee: dto.hostelFee ?? null,
+            hostelFeeDescription: dto.hostelFeeDescription?.trim() || null,
             totalSeats: dto.totalSeats ?? null,
             bondYears: dto.bondYears ?? 0,
             bondPenalty: dto.bondPenalty ?? null,
             stipendAmount: dto.stipendAmount ?? null,
+            stipendYear2: dto.stipendYear2 ?? null,
+            stipendYear3: dto.stipendYear3 ?? null,
+            courseType: dto.courseType?.trim() || null,
+            degreeType: dto.degreeType?.trim() || null,
+            feeRemarks: dto.feeRemarks?.trim() || null,
+            stipendRemarks: dto.stipendRemarks?.trim() || null,
+            bondRemarks: dto.bondRemarks?.trim() || null,
+            deductionDetails: dto.deductionDetails ?? null,
+            remarks: dto.remarks?.trim() || null,
             isOpenState: dto.isOpenState ?? false,
             isActive: true,
         });
@@ -224,6 +246,7 @@ export class CollegesService {
         }
 
         const session = await this.sessionsService.findOrCreate(dto.session);
+        const rankType = dto.rankType ?? RankType.AIR;
 
         const existing = await this.closingRankRepository.findOne({
             where: {
@@ -231,12 +254,15 @@ export class CollegesService {
                 sessionId: session.id,
                 round: dto.round,
                 candidateCategory: dto.candidateCategory,
+                rankType,
             },
         });
 
         if (existing) {
+            existing.stateId = dto.stateId?.trim().toUpperCase() ?? existing.stateId;
             existing.openingRank = dto.openingRank ?? existing.openingRank;
             existing.closingRank = dto.closingRank;
+            existing.displayCount = dto.displayCount ?? existing.displayCount;
             existing.closingScore = dto.closingScore ?? existing.closingScore;
             return this.closingRankRepository.save(existing);
         }
@@ -246,8 +272,11 @@ export class CollegesService {
             sessionId: session.id,
             round: dto.round,
             candidateCategory: dto.candidateCategory,
+            rankType,
+            stateId: dto.stateId?.trim().toUpperCase() || null,
             openingRank: dto.openingRank ?? null,
             closingRank: dto.closingRank,
+            displayCount: dto.displayCount ?? null,
             closingScore: dto.closingScore ?? null,
         });
 
@@ -460,6 +489,53 @@ export class CollegesService {
         return { value: parsed };
     }
 
+    private parseDeductionDetails(
+        raw?: string,
+    ): Array<{ label: string; value: string }> | undefined {
+        const trimmed = raw?.trim();
+        if (!trimmed) {
+            return undefined;
+        }
+        if (trimmed.startsWith('[')) {
+            try {
+                const parsed = JSON.parse(trimmed) as unknown;
+                if (Array.isArray(parsed)) {
+                    const cleaned = parsed
+                        .filter(
+                            (item): item is { label: unknown; value: unknown } =>
+                                Boolean(item) && typeof item === 'object' && 'label' in item && 'value' in item,
+                        )
+                        .map((item) => ({
+                            label: String(item.label).trim(),
+                            value: String(item.value).trim(),
+                        }))
+                        .filter((item) => item.label && item.value);
+                    return cleaned.length > 0 ? cleaned : undefined;
+                }
+            } catch {
+                // Fall back to pipe-delimited parsing below
+            }
+        }
+
+        const pairs = trimmed
+            .split('|')
+            .map((part) => part.trim())
+            .filter(Boolean)
+            .map((part) => {
+                const colonIdx = part.indexOf(':');
+                if (colonIdx === -1) {
+                    return { label: 'Deduction', value: part };
+                }
+                return {
+                    label: part.slice(0, colonIdx).trim(),
+                    value: part.slice(colonIdx + 1).trim(),
+                };
+            })
+            .filter((item) => item.label && item.value);
+
+        return pairs.length > 0 ? pairs : undefined;
+    }
+
     private extractRowCutoffs(
         d: Record<string, string>,
         validRounds: Set<string>,
@@ -470,6 +546,7 @@ export class CollegesService {
             closingRaw: string;
             openingRaw?: string;
             scoreRaw?: string;
+            displayCountRaw?: string;
             labelPrefix: string;
         }> = [];
 
@@ -479,15 +556,16 @@ export class CollegesService {
             const closingRaw = d[`${prefix}closingrank`] || d[prefix] || '';
             const perRoundOpeningRaw = d[`${prefix}openingrank`] || '';
             const perRoundScoreRaw = d[`${prefix}closingscore`] || '';
+            const perRoundDisplayCountRaw = d[`${prefix}displaycount`] || '';
 
-            if (!closingRaw && !perRoundOpeningRaw && !perRoundScoreRaw) {
+            if (!closingRaw && !perRoundOpeningRaw && !perRoundScoreRaw && !perRoundDisplayCountRaw) {
                 continue;
             }
 
             if (!closingRaw) {
                 return {
                     cutoffs: [],
-                    error: `${prefix}ClosingRank is required when ${prefix}OpeningRank or ${prefix}ClosingScore is provided`,
+                    error: `${prefix}ClosingRank is required when ${prefix}OpeningRank, ${prefix}ClosingScore, or ${prefix}DisplayCount is provided`,
                 };
             }
 
@@ -496,6 +574,7 @@ export class CollegesService {
                 closingRaw,
                 openingRaw: perRoundOpeningRaw || (!hasLegacyRoundTarget ? d.openingrank : ''),
                 scoreRaw: perRoundScoreRaw || (!hasLegacyRoundTarget ? d.closingscore : ''),
+                displayCountRaw: perRoundDisplayCountRaw || (!hasLegacyRoundTarget ? d.displaycount : ''),
                 labelPrefix: prefix,
             });
         }
@@ -514,6 +593,7 @@ export class CollegesService {
                 closingRaw: d.closingrank,
                 openingRaw: d.openingrank,
                 scoreRaw: d.closingscore,
+                displayCountRaw: d.displaycount,
                 labelPrefix: legacyRound,
             });
         }
@@ -570,12 +650,22 @@ export class CollegesService {
                 return { cutoffs: [], error: scoreParsed.error };
             }
 
+            const displayCountParsed = this.parseImportInteger(
+                entry.displayCountRaw,
+                0,
+                `${entry.labelPrefix} displayCount`,
+            );
+            if (displayCountParsed.error) {
+                return { cutoffs: [], error: displayCountParsed.error };
+            }
+
             cutoffs.push({
                 session,
                 round: entry.round,
                 candidateCategory: category as CandidateCategory,
                 openingRank: openingParsed.value,
                 closingRank: closingParsed.value,
+                displayCount: displayCountParsed.value,
                 closingScore: scoreParsed.value,
             });
         }
@@ -657,15 +747,37 @@ export class CollegesService {
                     quotaName: d.quotaname,
                     annualTuitionFee,
                     hostelFee: d.hostelfee ? Number(d.hostelfee) : undefined,
+                    hostelFeeDescription: d.hostelfeedescription || undefined,
                     totalSeats: d.totalseats ? Number(d.totalseats) : undefined,
                     bondYears: d.bondyears ? Number(d.bondyears) : 0,
                     bondPenalty: d.bondpenalty || undefined,
                     stipendAmount: d.stipendamount ? Number(d.stipendamount) : undefined,
+                    stipendYear2: d.stipendyear2 ? Number(d.stipendyear2) : undefined,
+                    stipendYear3: d.stipendyear3 ? Number(d.stipendyear3) : undefined,
+                    courseType: d.coursetype || undefined,
+                    degreeType: d.degreetype || undefined,
+                    feeRemarks: d.feeremarks || undefined,
+                    stipendRemarks: d.stipendremarks || undefined,
+                    bondRemarks: d.bondremarks || undefined,
+                    deductionDetails: this.parseDeductionDetails(d.deductiondetails),
+                    remarks: d.remarks || undefined,
                     isOpenState: d.isopenstate?.toLowerCase() === 'true',
                 });
 
+                const rowRankType =
+                    d.ranktype?.trim().toUpperCase() === RankType.STATE
+                        ? RankType.STATE
+                        : RankType.AIR;
+
                 for (const cutoff of cutoffs) {
-                    await this.upsertClosingRank(seat.id, cutoff);
+                    await this.upsertClosingRank(seat.id, {
+                        ...cutoff,
+                        rankType: rowRankType,
+                        stateId: d.stateid?.trim().toUpperCase() || undefined,
+                        displayCount:
+                            cutoff.displayCount ??
+                            (d.displaycount ? Number(d.displaycount) : undefined),
+                    });
                 }
 
                 result.processed++;

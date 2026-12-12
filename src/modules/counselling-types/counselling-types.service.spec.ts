@@ -163,4 +163,35 @@ describe('CounsellingTypesService', () => {
             { id: 'OBC', name: 'OBC' },
         ]);
     });
+
+    it('returns counselling catalog wrapped in data envelope with section, subtitle, courseLevel, and sessions', async () => {
+        const catalogQb = {
+            innerJoin: vi.fn(),
+            select: vi.fn(),
+            addSelect: vi.fn(),
+            where: vi.fn(),
+            distinct: vi.fn(),
+            getRawMany: vi.fn().mockResolvedValue([
+                { counsellingTypeId: 'ct-1', courseName: 'PG' },
+            ]),
+        };
+        catalogQb.innerJoin.mockReturnValue(catalogQb);
+        catalogQb.select.mockReturnValue(catalogQb);
+        catalogQb.addSelect.mockReturnValue(catalogQb);
+        catalogQb.where.mockReturnValue(catalogQb);
+        catalogQb.distinct.mockReturnValue(catalogQb);
+        seatRepoMock.createQueryBuilder.mockReturnValueOnce(catalogQb);
+
+        const res = await service.findAllWithMetadata();
+        expect(res.data[0]).toEqual(
+            expect.objectContaining({
+                id: 'ct-1',
+                name: 'All India Quota',
+                section: 'Central',
+                subtitle: 'Central',
+                courseLevel: 'PG',
+                sessions: ['2024', '2025', '2026'],
+            }),
+        );
+    });
 });

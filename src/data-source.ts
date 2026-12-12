@@ -15,6 +15,8 @@ import { SavedVideo } from './modules/videos/entities/saved-video.entity.js';
 import { College } from './modules/colleges/entities/college.entity.js';
 import { CollegeSeat } from './modules/colleges/entities/college-seat.entity.js';
 import { ClosingRank } from './modules/colleges/entities/closing-rank.entity.js';
+import { SeatAllotment } from './modules/insights/entities/seat-allotment.entity.js';
+import { SeatMatrix } from './modules/insights/entities/seat-matrix.entity.js';
 import { ChoiceList } from './modules/choice-lists/entities/choice-list.entity.js';
 import { ChoiceListItem } from './modules/choice-lists/entities/choice-list-item.entity.js';
 import { ChoiceItemErrorReport } from './modules/choice-lists/entities/choice-item-error-report.entity.js';
@@ -41,6 +43,8 @@ export default new DataSource({
         College,
         CollegeSeat,
         ClosingRank,
+        SeatAllotment,
+        SeatMatrix,
         ChoiceList,
         ChoiceListItem,
         ChoiceItemErrorReport,

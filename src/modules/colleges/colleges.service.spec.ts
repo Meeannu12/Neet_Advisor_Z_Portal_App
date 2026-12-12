@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { BadRequestException } from '@nestjs/common';
@@ -298,5 +300,90 @@ describe('CollegesService', () => {
         await expect(
             parseCollegeImportFile(Buffer.from(csv), 'dup.csv'),
         ).rejects.toThrow(BadRequestException);
+    });
+
+    it('imports real colleges-dummy-data.csv with deductionDetails and round displayCount without errors', async () => {
+        const collegesBySlug = new Map<string, Record<string, unknown>>();
+        const collegesById = new Map<string, Record<string, unknown>>();
+        const seats: Array<Record<string, unknown>> = [];
+
+        collegeRepoMock.findOne.mockImplementation(
+            async ({ where }: { where: Record<string, unknown> }) => {
+                if (typeof where?.id === 'string') {
+                    return collegesById.get(where.id) ?? null;
+                }
+                if (typeof where?.slug === 'string') {
+                    return collegesBySlug.get(where.slug) ?? null;
+                }
+                return null;
+            },
+        );
+        collegeRepoMock.save.mockImplementation(
+            async (entity: Record<string, unknown>) => {
+                const saved = {
+                    id: (entity.id as string) ?? `college-${collegesById.size + 1}`,
+                    ...entity,
+                };
+                collegesById.set(saved.id as string, saved);
+                if (typeof saved.slug === 'string') {
+                    collegesBySlug.set(saved.slug, saved);
+                }
+                return saved;
+            },
+        );
+        seatRepoMock.findOne.mockImplementation(
+            async ({ where }: { where: Record<string, unknown> }) =>
+                seats.find((s) =>
+                    Object.entries(where ?? {}).every(([k, v]) => s[k] === v),
+                ) ?? null,
+        );
+        seatRepoMock.save.mockImplementation(
+            async (entity: Record<string, unknown>) => {
+                const saved = {
+                    id: (entity.id as string) ?? `seat-${seats.length + 1}`,
+                    ...entity,
+                };
+                const idx = seats.findIndex((s) => s.id === saved.id);
+                if (idx >= 0) seats[idx] = saved;
+                else seats.push(saved);
+                return saved;
+            },
+        );
+        closingRankRepoMock.findOne.mockResolvedValue(null);
+
+        const csvBuffer = readFileSync(
+            join(process.cwd(), 'colleges-dummy-data.csv'),
+        );
+        const parsedRows = await parseCollegeImportFile(
+            csvBuffer,
+            'colleges-dummy-data.csv',
+        );
+        expect(parsedRows.length).toBeGreaterThan(0);
+
+        const result = await service.importColleges(
+            csvBuffer,
+            'colleges-dummy-data.csv',
+        );
+
+        expect(result.errors).toEqual([]);
+        expect(result.totalRows).toBe(parsedRows.length);
+        expect(result.processed).toBe(parsedRows.length);
+        expect(result.skipped).toBe(0);
+        expect(seatRepoMock.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                deductionDetails: expect.arrayContaining([
+                    expect.objectContaining({
+                        label: expect.any(String),
+                        value: expect.any(String),
+                    }),
+                ]),
+            }),
+        );
+        expect(closingRankRepoMock.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                round: 'ROUND_1',
+                displayCount: expect.any(Number),
+            }),
+        );
     });
 });

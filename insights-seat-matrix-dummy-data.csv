@@ -1,0 +1,10 @@
+collegeName,state,course,programName,counsellingType,quotaName,session,round,candidateCategory,displayValue,totalSeats,availableSeats,allottedSeats,vacancies,remarks
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_1,GEN,2,50,2,48,2,Sanctioned AIQ General seats
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_1,OBC,1,34,1,33,1,Sanctioned AIQ OBC seats
+Maulana Azad Medical College,Delhi,UG,MBBS,All India Quota,AIQ 15%,2026,ROUND_1,GEN,0+3(VV),18,3,15,3,MCC Round 1 AIQ seat matrix
+Grant Government Medical College,Maharashtra,UG,MBBS,State Quota,Maharashtra 85%,2026,ROUND_1,OBC,5,58,5,53,5,State CET Round 1 matrix
+Grant Government Medical College,Maharashtra,UG,MBBS,All India Quota,AIQ 15%,2026,ROUND_1,GEN,2,15,2,13,2,MCC Round 1 AIQ seat matrix
+Kasturba Medical College Manipal,Karnataka,UG,MBBS,Deemed / Central,Deemed Paid,2026,ROUND_1,GEN,6,212,6,206,6,MCC Deemed Round 1 matrix
+All India Institute of Medical Sciences New Delhi,Delhi,PG,MD General Medicine,All India Quota,INI / AIQ,2026,ROUND_1,GEN,1,20,1,19,1,PG General Medicine Round 1 matrix
+Seth GS Medical College and KEM Hospital,Maharashtra,PG,MD General Medicine,All India Quota,AIQ 50%,2026,ROUND_1,GEN,0+2(VV),18,2,16,2,PG AIQ 50% Round 1 matrix
+Kasturba Medical College Manipal,Karnataka,PG,MD General Medicine,Deemed / Central,Deemed Paid,2026,ROUND_1,GEN,4,24,4,20,4,Deemed PG Round 1 matrix

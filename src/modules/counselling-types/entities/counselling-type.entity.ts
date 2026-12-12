@@ -20,6 +20,9 @@ export class CounsellingType {
     @Index({ unique: true })
     slug!: string;
 
+    @Column({ type: 'varchar', length: 100, nullable: true })
+    section!: string | null;
+
     @Column({ type: 'boolean', default: true })
     isActive!: boolean;
 

@@ -91,3 +91,36 @@ export async function resolveFlexibleSession(
 
     return null;
 }
+
+/**
+ * Converts a session string ("2026", "2025-26") into its canonical 4-digit year string.
+ */
+export function toCanonicalSessionYear(rawSession: string): string {
+    const trimmed = rawSession.trim();
+    if (/^\d{4}$/.test(trimmed)) {
+        return trimmed;
+    }
+    const match = trimmed.match(/^(\d{4})-\d{2,4}$/);
+    if (match) {
+        return match[1];
+    }
+    return trimmed;
+}
+
+/**
+ * Matches all DB session IDs corresponding to a 4-digit canonical year ("2024" | "2025" | "2026").
+ */
+export function matchSessionIdsForYear(sessions: Session[], year: string): string[] {
+    const exact = sessions.filter((s) => s.name.trim() === year);
+    if (exact.length > 0) {
+        return exact.map((s) => s.id);
+    }
+
+    const prefix = sessions.filter((s) => s.name.trim().startsWith(`${year}-`));
+    if (prefix.length > 0) {
+        return prefix.map((s) => s.id);
+    }
+
+    const suffix = `-${year.slice(-2)}`;
+    return sessions.filter((s) => s.name.trim().endsWith(suffix)).map((s) => s.id);
+}

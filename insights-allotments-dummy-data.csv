@@ -1,0 +1,11 @@
+collegeName,state,course,programName,counsellingType,quotaName,session,round,candidateCategory,rankType,stateId,allottedRank,choiceNumber,vacancies,remarks
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_1,GEN,AIR,,1,1,2,First round top AIR allotment
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_1,GEN,AIR,,3,2,1,First round top AIR allotment
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_2,GEN,AIR,,51,4,1,Upgraded in Round 2
+Maulana Azad Medical College,Delhi,UG,MBBS,All India Quota,AIQ 15%,2026,ROUND_1,GEN,AIR,,88,3,3,MCC AIQ allotment
+Grant Government Medical College,Maharashtra,UG,MBBS,State Quota,Maharashtra 85%,2026,ROUND_1,OBC,STATE,MH,4210,5,5,Maharashtra CET state merit allotment
+Grant Government Medical College,Maharashtra,UG,MBBS,All India Quota,AIQ 15%,2026,ROUND_1,GEN,AIR,,2150,6,2,MCC AIQ 15% allotment
+Kasturba Medical College Manipal,Karnataka,UG,MBBS,Deemed / Central,Deemed Paid,2026,ROUND_1,GEN,AIR,,28400,12,6,MCC Deemed allotment
+All India Institute of Medical Sciences New Delhi,Delhi,PG,MD General Medicine,All India Quota,INI / AIQ,2026,ROUND_1,GEN,AIR,,12,1,1,INI-CET / AIQ allotment
+Seth GS Medical College and KEM Hospital,Maharashtra,PG,MD General Medicine,All India Quota,AIQ 50%,2026,ROUND_1,GEN,AIR,,145,2,2,MCC PG Round 1 allotment
+Kasturba Medical College Manipal,Karnataka,PG,MD General Medicine,Deemed / Central,Deemed Paid,2026,ROUND_1,GEN,AIR,,8420,8,4,Deemed PG allotment

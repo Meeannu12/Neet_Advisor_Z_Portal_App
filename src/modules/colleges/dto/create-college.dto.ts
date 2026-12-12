@@ -1,4 +1,5 @@
 import {
+    IsArray,
     IsBoolean,
     IsIn,
     IsInt,
@@ -13,6 +14,7 @@ import {
     CandidateCategory,
     CounsellingRound,
     InstituteType,
+    RankType,
 } from '../constants/counselling.constants.js';
 
 export class CreateCollegeDto {
@@ -95,6 +97,10 @@ export class CreateCollegeSeatDto {
     hostelFee?: number;
 
     @IsOptional()
+    @IsString()
+    hostelFeeDescription?: string;
+
+    @IsOptional()
     @Type(() => Number)
     @IsInt()
     @Min(0)
@@ -117,6 +123,48 @@ export class CreateCollegeSeatDto {
     stipendAmount?: number;
 
     @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(0)
+    stipendYear2?: number;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(0)
+    stipendYear3?: number;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(50)
+    courseType?: string;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(50)
+    degreeType?: string;
+
+    @IsOptional()
+    @IsString()
+    feeRemarks?: string;
+
+    @IsOptional()
+    @IsString()
+    stipendRemarks?: string;
+
+    @IsOptional()
+    @IsString()
+    bondRemarks?: string;
+
+    @IsOptional()
+    @IsArray()
+    deductionDetails?: Array<{ label: string; value: string }>;
+
+    @IsOptional()
+    @IsString()
+    remarks?: string;
+
+    @IsOptional()
     @IsBoolean()
     isOpenState?: boolean = false;
 }
@@ -132,6 +180,21 @@ export class UpsertClosingRankDto {
 
     @IsIn(Object.values(CandidateCategory))
     candidateCategory!: CandidateCategory;
+
+    @IsOptional()
+    @IsIn(Object.values(RankType))
+    rankType?: RankType = RankType.AIR;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(20)
+    stateId?: string;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(0)
+    displayCount?: number;
 
     @IsOptional()
     @Type(() => Number)
