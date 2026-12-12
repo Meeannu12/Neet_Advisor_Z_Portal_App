@@ -22,7 +22,7 @@
 
 ## 📋 Overview
 
-The **NEET Advisor Portal API** provides identity verification, multi-device session control, role-based access management, video library streaming, college & historical cutoff exploration, cross-device choice list building, and automated lead generation for NEET UG/PG medical counseling. Built on NestJS 12 (ESM) and TypeORM with PostgreSQL, Redis, Cloudflare R2, and AdminJS (local dev), all REST endpoints are served under `/api/v1`.
+The **NEET Advisor Portal API** provides identity verification, multi-device session control, role-based access management, video library streaming, college & historical cutoff exploration, counseling insights analytics, cross-device choice list building, structured HTTP logging, and automated lead generation for NEET UG/PG medical counseling. Built on NestJS 12 (ESM) and TypeORM with PostgreSQL, Redis, Cloudflare R2, and AdminJS (local dev), all REST endpoints are served under `/api/v1`.
 
 ---
 
@@ -52,15 +52,26 @@ The **NEET Advisor Portal API** provides identity verification, multi-device ses
   - **Admin Lookup Management**: Dedicated `GET` and `POST` Admin APIs for `/courses`, `/languages`, `/sessions`, `/categories`, and `/counselling-types`.
 
 - 🏥 **Colleges, Seat Matrix & Closing Ranks Explorer**
-  - Normalized catalog modeling `colleges`, `college_seats` (Course × Program × CounsellingType × Quota, fees, bond, stipend, `isOpenState`), and `closing_ranks` (Session × Round × Category).
+  - Normalized catalog modeling `colleges`, `college_seats` (Course × Program × CounsellingType × Quota, tuition/hostel fees, fee/stipend/bond remarks, `deductionDetails`, 3-year stipends, `courseType`/`degreeType`, `isOpenState`), and `closing_ranks` (Session × Round × Category, `rankType`, `stateId`, `openingRank`, `closingRank`, `closingScore`, `displayCount`).
   - Course-scoped `GET /api/v1/colleges` & `GET /api/v1/colleges/:id`, plus `GET /api/v1/cutoffs` with `userRank` scan window (`0.5x–1.5x`).
-  - Bulk college/cutoff ingestion via `POST /api/v1/colleges/import` (`.csv` / `.xlsx`), with a ready-to-use sample file at `colleges-dummy-data.csv`.
+  - Bulk college/cutoff ingestion via `POST /api/v1/colleges/import` (`.csv` / `.xlsx`) supporting both horizontal (`round1`–`round5`, `stray`) and legacy single-round rows, with a ready-to-use sample file at [`colleges-dummy-data.csv`](./colleges-dummy-data.csv).
 
-- 📋 **Personalized Choice Lists & Cross-Device Sync**
-  - Persists user choice lists (`choice_lists` + ordered `choice_list_items`) in PostgreSQL keyed by `userId` so lists created on one device automatically appear on any other logged-in device.
-  - Explicit transactional save/sync (`PUT /api/v1/choice-lists/:id/save`) with optimistic `version` conflict protection (`409 Conflict` on stale multi-device writes).
-  - **Auto-Generate (`POST /api/v1/choice-lists/auto-generate`)**: Builds a `DREAM → REALISTIC → SAFE` starter list filtered by course, domicile/open-state eligibility, and max annual budget.
-  - Supports drag-and-drop reorder, duplication across rounds, advisor-assigned reviewed lists, and `.xlsx` export via `ExcelJS`.
+- 📊 **Counseling Insights & Analytics Engine**
+  - Dedicated `/api/v1/insights` module powering four concrete reports: **Allotments** (`/insights/allotments`), **Closing Ranks** (`/insights/closing-ranks`), **Seat Matrix** (`/insights/seat-matrix`), and **Fee, Stipend & Bond** (`/insights/fees-stipend-bond`).
+  - Course-scoped filter metadata & live facet search (`GET /api/v1/insights/filters`) plus drill-down detail view (`GET /api/v1/insights/:report/:recordId`).
+  - Admin CSV/XLSX bulk upload (`POST /api/v1/insights/import`, auto-detected or `?type=allotments|seat-matrix`) backed by [`insights-allotments-dummy-data.csv`](./insights-allotments-dummy-data.csv) and [`insights-seat-matrix-dummy-data.csv`](./insights-seat-matrix-dummy-data.csv).
+  - See full contract in [`docs/insights-api.md`](./docs/insights-api.md).
+
+- 📋 **Personalized Choice Lists, Counselling Preferences & Cross-Device Sync**
+  - Persists user choice lists (`choice_lists` + ordered `choice_list_items`), filter presets (`choice_list_filter_presets`), item issue reports (`choice_item_error_reports`), and user counselling preferences (`user_counselling_preferences`) in PostgreSQL keyed by `userId`.
+  - Explicit transactional save/sync (`PUT /api/v1/choice-lists/:id/save` and `PATCH /api/v1/choice-lists/:id`) with optimistic `version` conflict protection (`409 Conflict` on stale multi-device writes).
+  - **Auto-Generate (`POST /api/v1/choice-lists/auto-generate`)** & **Eligible Choice Options (`GET /api/v1/counselling-types/:counsellingTypeId/choice-options`)**: Builds a `DREAM → REALISTIC → SAFE` starter list filtered by course, domicile/open-state eligibility, and max annual budget.
+  - Supports inline item edits (`PATCH /choice-lists/:id/items/:itemId`), item error reporting, drag-and-drop reorder, duplication across rounds, advisor-assigned reviewed lists, saved filter presets, and `.xlsx` export via `ExcelJS`.
+
+- 🧾 **Structured Request Logging & Global Exception Handling**
+  - `RequestContextMiddleware` attaches `x-request-id` correlation IDs and request timestamps.
+  - `HttpLoggingInterceptor` logs `[requestId] METHOD URL STATUS - durationMs (user: userId)` for HTTP requests.
+  - `AllExceptionsFilter` centralizes error logging (`warn` for 4xx, `error` with stack for 5xx) and returns standardized JSON error payloads.
 
 - 🖥️ **Local TypeORM Admin UI (`/admin`)**
   - Built-in AdminJS panel (`src/modules/admin-ui/`) mounted at `/admin` when `NODE_ENV !== 'production'` (disable anytime via `ENABLE_ADMIN_UI=false`), adapting all loaded TypeORM entities without altering existing entity classes.
@@ -100,22 +111,28 @@ The **NEET Advisor Portal API** provides identity verification, multi-device ses
 ```text
 docs/
 ├── choice-list-architecture.md        # Choice list & cross-device sync architecture spec
-└── colleges-and-choice-lists-api.md   # Complete Colleges, Cutoffs & Choice Lists API guide
+├── colleges-and-choice-lists-api.md   # Complete Colleges, Cutoffs & Choice Lists API guide
+└── insights-api.md                    # Complete Counseling Insights & Analytics API guide
 colleges-dummy-data.csv                # Sample CSV for POST /api/v1/colleges/import
+insights-allotments-dummy-data.csv     # Sample CSV for POST /api/v1/insights/import?type=allotments
+insights-seat-matrix-dummy-data.csv    # Sample CSV for POST /api/v1/insights/import?type=seat-matrix
 
 src/
 ├── app.controller.ts                  # Root healthcheck controller (/api/v1)
-├── app.module.ts                      # Application root module
-├── data-source.ts                     # TypeORM CLI DataSource configuration (16 entities)
-├── main.ts                            # Bootstrap entry point (/api/v1 prefix, CORS, ValidationPipe)
+├── app.module.ts                      # Application root module (middleware, global interceptor & filter)
+├── data-source.ts                     # TypeORM CLI DataSource configuration (22 entities)
+├── main.ts                            # Bootstrap entry point (/api/v1 prefix, CORS, ValidationPipe, LogLevel)
 ├── common/
 │   ├── constants/                     # Role constants (ADMIN, USER)
 │   ├── decorators/                    # Custom decorators (@Roles)
 │   ├── enums/                         # Enums & constants (Course: UG, PG)
+│   ├── filters/                       # Global exception filter (AllExceptionsFilter)
 │   ├── guards/                        # Route guards (RolesGuard)
+│   ├── interceptors/                  # HTTP request logging interceptor (HttpLoggingInterceptor)
+│   ├── middleware/                    # Request correlation ID & timing middleware (RequestContextMiddleware)
 │   └── utils/                         # Shared lookup validation & creation helpers
 ├── database/
-│   └── migrations/                    # 13 PostgreSQL schema, seed & index migrations
+│   └── migrations/                    # 16 PostgreSQL schema, seed & index migrations
 ├── mail/
 │   ├── mail.module.ts                 # Nodemailer module configuration
 │   └── mail.service.ts                # Email dispatch to managers
@@ -129,9 +146,9 @@ src/
     ├── admin-ui/                      # Local-only AdminJS panel (/admin) & TypeORM adapter helper
     ├── auth/                          # Authentication (OTP, JWT, Refresh Token, JwtAuthGuard)
     ├── categories/                    # Video categories CRUD (Admin GET/POST, slug resolution)
-    ├── choice-lists/                  # Personalized choice lists, auto-generate, save/sync & xlsx export
-    │   ├── dto/                       # Create/Save/AutoGenerate/Reorder/Duplicate/Assign DTOs
-    │   ├── entities/                  # ChoiceList, ChoiceListItem
+    ├── choice-lists/                  # Choice lists, filter presets, item error reports & xlsx export
+    │   ├── dto/                       # Create/Save/AutoGenerate/Reorder/Duplicate/Assign/Preset DTOs
+    │   ├── entities/                  # ChoiceList, ChoiceListItem, ChoiceItemErrorReport, ChoiceListFilterPreset
     │   ├── utils/                     # Chance tagging (DREAM/REALISTIC/SAFE) & eligibility rules
     │   ├── choice-lists.controller.ts
     │   ├── choice-lists.module.ts
@@ -146,8 +163,21 @@ src/
     │   ├── colleges.module.ts
     │   └── colleges.service.ts
     ├── contact-requests/              # Lead capture for unregistered login attempts
-    ├── counselling-types/             # Counselling types CRUD (Admin GET/POST, slug resolution)
+    ├── counselling-types/             # Counselling types, user preferences & choice options catalog
+    │   ├── dto/                       # CreateCounsellingTypeDto, UpsertCounsellingPreferenceDto, QueryChoiceOptionsDto
+    │   ├── entities/                  # CounsellingType, UserCounsellingPreference
+    │   ├── counselling-types.controller.ts
+    │   ├── counselling-types.module.ts
+    │   └── counselling-types.service.ts
     ├── courses/                       # Courses management (Admin GET/POST, batch resolution)
+    ├── insights/                      # Counseling insights reports, facets, detail view & bulk import
+    │   ├── dto/                       # QueryInsightsDto, QueryInsightsFiltersDto, QueryInsightsDetailDto
+    │   ├── entities/                  # SeatAllotment, SeatMatrix
+    │   ├── filters/                   # InsightsExceptionFilter
+    │   ├── utils/                     # CSV/XLSX parser for allotments & seat-matrix bulk import
+    │   ├── insights.controller.ts
+    │   ├── insights.module.ts
+    │   └── insights.service.ts
     ├── languages/                     # Video languages (Admin GET/POST)
     ├── notifications/                 # Notifications, external app webhook, SSE stream & read tracking
     │   ├── constants/                 # NotificationSource & NotificationType constants
@@ -161,7 +191,7 @@ src/
     ├── storage/                       # Cloudflare R2 S3 storage client & AWS SigV4 presigner
     ├── user-devices/                  # Device tracking & multi-device limit enforcement
     ├── users/                         # User profiles & bulk Excel/CSV ingestion
-    └── videos/                        # Video catalog, sectioned feeds, filters & R2 presigning
+    └── videos/                        # Video catalog, sectioned feeds, saved videos, filters & R2 presigning
         ├── dto/                       # CreateVideoDto, QueryVideosDto, QueryVideoSectionsDto, UploadUrlDto
         ├── entities/                  # Video entity (relational indexes)
         ├── videos.controller.ts       # Video endpoints (upload-url, CRUD, sections, filters)
@@ -412,14 +442,34 @@ npm run start:prod
 | `POST` | `/choice-lists/auto-generate` | Authenticated | Auto-generate a `DREAM → REALISTIC → SAFE` choice list from rank, category, domicile, and budget. |
 | `POST` | `/choice-lists/admin/assign` | Admin | Create and assign a reviewed choice list directly to a user. |
 | `GET` | `/choice-lists/:id` | Authenticated | Fetch saved choice list details with ordered preferences, fees, cutoffs, and `version`. |
+| `PATCH` | `/choice-lists/:id` | Authenticated | Update/sync choice list header and ordered items atomically with optimistic `version` check. |
 | `PUT` | `/choice-lists/:id/save` | Authenticated | Save/sync full choice list header and ordered items atomically with optimistic `version` check. |
+| `GET` | `/choice-lists/:id/filter-options` | Authenticated | Retrieve filter facet options available for the choice list's counselling scope. |
+| `GET` | `/choice-lists/:id/filter-preset` | Authenticated | Fetch saved filter preset for the choice list. |
+| `PUT` | `/choice-lists/:id/filter-preset` | Authenticated | Create or update the user's saved filter preset for the choice list. |
 | `POST` | `/choice-lists/:id/items` | Authenticated | Append new college seats to an existing choice list. |
+| `PATCH` | `/choice-lists/:id/items/:itemId` | Authenticated | Update an existing choice list item's fields/metadata. |
+| `POST` | `/choice-lists/:id/items/:itemId/report-error` | Authenticated | Report a data discrepancy or issue on a specific choice list item. |
 | `PATCH` | `/choice-lists/:id/reorder` | Authenticated | Update drag-and-drop `priorityOrder` transactionally. |
 | `DELETE` | `/choice-lists/:id/items/:itemId` | Authenticated | Remove a choice item and re-sequence remaining priorities. |
 | `POST` | `/choice-lists/:id/duplicate` | Authenticated | Clone a choice list (e.g., Round 1 → Round 2). |
 | `GET` | `/choice-lists/:id/export` | Authenticated | Download ordered choice list as an `.xlsx` spreadsheet. |
 
-### 🗂️ Admin Catalog Lookups (`/courses`, `/languages`, `/sessions`, `/categories`, `/counselling-types`)
+### 📊 Counseling Insights & Analytics (`/insights`)
+
+> Full request/response schemas and column definitions: [`docs/insights-api.md`](./docs/insights-api.md).
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/insights/allotments` | Authenticated | Query round-wise seat allotments (`rankRange`, `allotmentRanks[]`, `choiceNumber`, `displayCount`, `vacancies`). |
+| `GET` | `/insights/closing-ranks` | Authenticated | Query historical round-wise closing ranks (`rankType`, `stateId`, `openingRank`, `closingRank`, `displayCount`). |
+| `GET` | `/insights/seat-matrix` | Authenticated | Query seat matrix distributions (`displayValue`, `totalSeats`, `availableSeats`, `allottedSeats`, `vacancies`). |
+| `GET` | `/insights/fees-stipend-bond` | Authenticated | Query tuition/hostel fees, 3-year stipends, bond years/penalty, `deductionDetails`, and remarks. |
+| `GET` | `/insights/filters` | Authenticated | Fetch scoped report filter catalog and search facet options (`facet`, `search`, `page`, `limit`). |
+| `GET` | `/insights/:report/:recordId` | Authenticated | Retrieve detailed view for a single record in `allotments`, `closing-ranks`, `seat-matrix`, or `fees-stipend-bond`. |
+| `POST` | `/insights/import` | Admin | Bulk import `allotments` or `seat-matrix` rows via `.csv` / `.xlsx` (`?type=allotments\|seat-matrix`). |
+
+### 🗂️ Catalog Lookups & Counselling Preferences (`/courses`, `/languages`, `/sessions`, `/categories`, `/counselling-types`)
 
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
@@ -431,8 +481,11 @@ npm run start:prod
 | `POST` | `/sessions` | Admin | Create a new session (`{ "name": "2026-27" }`). |
 | `GET` | `/categories` | Admin | List active video categories. |
 | `POST` | `/categories` | Admin | Create a new video category (`{ "name": "Registration Demos" }`). |
-| `GET` | `/counselling-types` | Admin | List active counselling types (`All India Quota`, `State Quota`, etc.). |
+| `GET` | `/counselling-types` | Authenticated | List active counselling types with counselling metadata (`states`, quotas, courses). |
 | `POST` | `/counselling-types` | Admin | Create a new counselling type (`{ "name": "Central Quota" }`). |
+| `GET` | `/counselling-types/:counsellingTypeId/preferences` | Authenticated | Fetch the authenticated user's saved preferences for a counselling type. |
+| `PUT` | `/counselling-types/:counsellingTypeId/preferences` | Authenticated | Save/update user domicile, category, rank, and budget preferences for a counselling type. |
+| `GET` | `/counselling-types/:counsellingTypeId/choice-options` | Authenticated | Fetch filtered eligible college/seat options for a counselling type and user criteria. |
 
 ### 🔔 Notifications & External Sync (`/notifications`)
 
@@ -465,7 +518,7 @@ When importing users via `POST /api/v1/users/import`, the uploaded file (`.csv` 
 
 ### Colleges & Cutoffs (`POST /api/v1/colleges/import`)
 
-Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-data.csv).
+Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-data.csv) (see [`docs/colleges-and-choice-lists-api.md`](./docs/colleges-and-choice-lists-api.md) for full details).
 
 | Column | Required | Rules / Format |
 | :--- | :---: | :--- |
@@ -478,15 +531,23 @@ Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-dat
 | `quotaName` | **Yes** | e.g. `AIQ 15%`, `State 85%`, `Deemed Paid`, `NRI Quota` |
 | `annualTuitionFee` | **Yes** | Non-negative integer |
 | `shortName`, `city`, `establishedYear`, `bedsCount`, `universityName`, `website` | No | Additional institute metadata |
-| `hostelFee`, `totalSeats`, `bondYears`, `bondPenalty`, `stipendAmount`, `isOpenState` | No | Seat, fee, bond & open-state flags |
-| `session`, `round`, `candidateCategory`, `openingRank`, `closingRank`, `closingScore` | No | Historical cutoff (`round`: `ROUND_1`/`ROUND_2`/`ROUND_3`/`STRAY`; `candidateCategory`: `GEN`/`EWS`/`OBC`/`SC`/`ST`/`PWD`) |
+| `hostelFee`, `hostelFeeDescription`, `totalSeats`, `bondYears`, `bondPenalty`, `stipendAmount`, `stipendYear2`, `stipendYear3`, `courseType`, `degreeType`, `feeRemarks`, `stipendRemarks`, `bondRemarks`, `deductionDetails`, `remarks`, `isOpenState` | No | Seat, fee, stipend, bond, deduction (`JSON` array or `Label: Value \| ...`), and open-state metadata |
+| `session`, `candidateCategory`, `rankType`, `stateId`, `openingRank`, `closingScore`, `displayCount` | No | Cutoff context (`candidateCategory`: `GEN`/`EWS`/`OBC`/`SC`/`ST`/`PWD`, `rankType`: `AIR`/`STATE`) |
+| `round<1-5\|stray>OpeningRank`, `round<1-5\|stray>ClosingRank` *(or `round1`..`round5`, `stray`)*, `round<1-5\|stray>ClosingScore`, `round<1-5\|stray>DisplayCount` | No | Horizontal multi-round cutoffs on one row; legacy single-round `round` + `closingRank` is also supported |
+
+### Insights (`POST /api/v1/insights/import`)
+
+- **Allotments Sample:** [`insights-allotments-dummy-data.csv`](./insights-allotments-dummy-data.csv)  
+  Columns: `collegeName`, `state`, `course`, `programName`, `counsellingType`, `quotaName`, `session`, `round`, `candidateCategory`, `rankType`, `stateId`, `allottedRank`, `choiceNumber`, `vacancies`, `remarks`
+- **Seat Matrix Sample:** [`insights-seat-matrix-dummy-data.csv`](./insights-seat-matrix-dummy-data.csv)  
+  Columns: `collegeName`, `state`, `course`, `programName`, `counsellingType`, `quotaName`, `session`, `round`, `candidateCategory`, `displayValue`, `totalSeats`, `availableSeats`, `allottedSeats`, `vacancies`, `remarks`
 
 ---
 
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run unit tests with Vitest (20 test suites, 47 tests)
+# Run unit tests with Vitest (24 test suites, 73 tests)
 npm test
 
 # Run tests in watch mode
@@ -495,12 +556,24 @@ npm run test:watch
 # Generate test coverage report
 npm run test:cov
 
+# Run E2E tests
+npm run test:e2e
+
 # Run Oxlint for fast static analysis
 npm run lint
+
+# Build production bundle
+npm run build
 
 # Format code with Prettier
 npm run format
 ```
+
+## 📚 Documentation
+
+- [`docs/colleges-and-choice-lists-api.md`](./docs/colleges-and-choice-lists-api.md) — Colleges, Cutoffs, Counselling Preferences, and Choice Lists API reference
+- [`docs/insights-api.md`](./docs/insights-api.md) — Counseling Insights reports, facet filters, detail endpoints, and bulk import specification
+- [`docs/choice-list-architecture.md`](./docs/choice-list-architecture.md) — Choice list persistence and cross-device sync design
 
 ---
 
