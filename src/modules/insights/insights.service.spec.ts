@@ -573,5 +573,25 @@ describe('InsightsService', () => {
                 .join('||');
             expect(collegeSeatKeys.has(key)).toBe(true);
         }
+
+        seatRepoMock.createQueryBuilder.mockReturnValue(createQb([[sampleSeat], 1]));
+        allotmentRepoMock.findOne.mockResolvedValue(null);
+        seatMatrixRepoMock.findOne.mockResolvedValue(null);
+
+        const allotResult = await service.importInsights(
+            allotmentsBuffer,
+            'insights-allotments-dummy-data.csv',
+        );
+        expect(allotResult.errors).toEqual([]);
+        expect(allotResult.skipped).toBe(0);
+        expect(allotResult.processed).toBe(allotmentsParsed.rows.length);
+
+        const matrixResult = await service.importInsights(
+            seatMatrixBuffer,
+            'insights-seat-matrix-dummy-data.csv',
+        );
+        expect(matrixResult.errors).toEqual([]);
+        expect(matrixResult.skipped).toBe(0);
+        expect(matrixResult.processed).toBe(seatMatrixParsed.rows.length);
     });
 });

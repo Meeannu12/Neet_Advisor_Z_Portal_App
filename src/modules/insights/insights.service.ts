@@ -26,6 +26,7 @@ import {
 import { UserRole } from '../../common/constants/roles.constant.js';
 import {
     matchSessionIdsForYear,
+    normalizeCandidateCategory,
     normalizeInstituteTypes,
     toCanonicalSessionYear,
 } from '../colleges/utils/counselling-normalizer.util.js';
@@ -1958,7 +1959,7 @@ export class InsightsService {
             };
 
             const round = d.round?.trim().toUpperCase();
-            const category = d.candidatecategory?.trim().toUpperCase();
+            const category = normalizeCandidateCategory(d.candidatecategory);
             if (
                 !d.session?.trim() ||
                 !round ||

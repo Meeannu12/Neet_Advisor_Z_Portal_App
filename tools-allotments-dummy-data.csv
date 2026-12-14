@@ -1,7 +1,28 @@
 counsellingType,session,round,course,candidateKey,aiRank,stateRank,quotaName,categoryName,instituteName,state,instituteType,programName,courseType,degreeType,admitted,admissionStatus,joinedStatus,isUnallottedMeritCandidate,isPublished
-All India Quota,2026,1,PG,cand_001,1,,AIQ,GEN,"ABVIMS (Dr RML Hosp), Delhi",Delhi,GOVT,MD General Medicine,Clinical,Degree,false,Not Admitted,Not joined,false,true
-All India Quota,2026,2,PG,cand_001,1,,AIQ,GEN,"ABVIMS (Dr RML Hosp), Delhi",Delhi,GOVT,MD General Medicine,Clinical,Degree,true,Admitted,Joined,false,true
-Delhi State Quota,2026,1,PG,cand_001,1,1,Delhi Quota,GEN,"Maulana Azad Medical College, Delhi",Delhi,GOVT,MD General Medicine,Clinical,Degree,false,Not Admitted,Not joined,false,true
-All India Quota,2026,1,PG,cand_002,15799,,AIQ,GEN,"Rangaraya Medical College, Kakinada",Andhra Pradesh,GOVT,MD Anaesthesiology,Clinical,Degree,true,Admitted,Joined,false,true
-All India Quota,2025,1,PG,cand_003,42,,AIQ,GEN,All India Institute of Medical Sciences New Delhi,Delhi,AIIMS,MD General Medicine,Clinical,Degree,true,Admitted,Joined,false,true
-All India Quota,2025,2,PG,cand_004,18500,,AIQ,OBC,"Kasturba Medical College, Manipal",Karnataka,DEEMED,MD General Medicine,Clinical,Degree,false,Not Admitted,Not joined,false,true
+All India Quota,2026,1,UG,cand_ug_001,18,1,AIQ 100%,GEN,All India Institute of Medical Sciences New Delhi,Delhi,AIIMS,MBBS,Clinical,Degree,false,Not Admitted,Not joined,false,true
+All India Quota,2026,2,UG,cand_ug_001,18,1,AIQ 100%,GEN,All India Institute of Medical Sciences New Delhi,Delhi,AIIMS,MBBS,Clinical,Degree,true,Admitted,Joined,false,true
+State Quota,2026,1,UG,cand_ug_001,18,1,Delhi State 85%,GEN,Maulana Azad Medical College,Delhi,GOVT,MBBS,Clinical,Degree,false,Not Admitted,Not joined,false,true
+AFMS,2026,1,UG,cand_ug_002,650,12,AFMS Quota,EWS,Armed Forces Medical College,Maharashtra,AFMC,MBBS,Clinical,Degree,true,Admitted,Joined,false,true
+All India Quota,2026,1.5,UG,cand_ug_003,14200,210,ESIC Insured Persons,OBC,ESIC Medical College and Hospital Faridabad,Haryana,ESIC,MBBS,Clinical,Degree,,Info NA,Info NA,false,true
+Deemed / Central,2026,2,UG,cand_ug_004,28400,450,Deemed Paid,SC,Kasturba Medical College Manipal,Karnataka,DEEMED,MBBS,Clinical,Degree,true,Admitted,Joined,false,true
+Management / NRI,2026,3,UG,cand_ug_005,94500,1250,Management Quota,ST,Mahatma Gandhi Medical College and Hospital,Rajasthan,PRIVATE,MBBS,Clinical,Degree,false,Not Admitted,Not joined,false,true
+All India Quota,2026,0,UG,cand_ug_006,3850,45,AIQ 15%,PWD,Madras Medical College,Tamil Nadu,GOVT,MBBS,Clinical,Degree,true,Admitted,Joined,false,true
+All India Quota,2025,1,UG,cand_ug_007,42,3,AIQ 100%,GEN,All India Institute of Medical Sciences New Delhi,Delhi,AIIMS,MBBS,Clinical,Degree,true,Admitted,Joined,false,true
+All India Quota,2024,1,UG,cand_ug_008,39,2,AIQ 100%,GEN,All India Institute of Medical Sciences New Delhi,Delhi,AIIMS,MBBS,Clinical,Degree,true,Admitted,Joined,false,true
+All India Quota,2026,1,UG,cand_ug_merit_009,195000,4200,AIQ 15%,GEN,,,,Clinical,Degree,,Info NA,Info NA,true,true
+All India Quota,2026,1,PG,cand_pg_001,1,1,AIQ,GEN,"ABVIMS (Dr RML Hosp), Delhi",Delhi,GOVT,MD General Medicine,Clinical,Degree,false,Not Admitted,Not joined,false,true
+All India Quota,2026,2,PG,cand_pg_001,1,1,AIQ,GEN,"ABVIMS (Dr RML Hosp), Delhi",Delhi,GOVT,MD General Medicine,Clinical,Degree,true,Admitted,Joined,false,true
+State Quota,2026,1,PG,cand_pg_001,1,1,AP Govt Quota,GEN,"Rangaraya Medical College, Kakinada",Andhra Pradesh,GOVT,MD Anaesthesiology,Clinical,Degree,false,Not Admitted,Not joined,false,true
+All India Quota,2026,1,PG,cand_pg_002,15799,180,AIQ,GEN,"Rangaraya Medical College, Kakinada",Andhra Pradesh,GOVT,MD Anaesthesiology,Clinical,Degree,true,Admitted,Joined,false,true
+All India Quota,2026,1.5,PG,cand_pg_003,4800,65,AIQ 50%,OBC,Seth GS Medical College and KEM Hospital,Maharashtra,GOVT,MD Pathology,Para-Clinical,Degree,,Info NA,Info NA,false,true
+All India Quota,2026,2,PG,cand_pg_004,19200,240,AIQ 50%,EWS,King George Medical University,Uttar Pradesh,GOVT,Diploma in Anaesthesia,Para-Clinical,Diploma,true,Admitted,Joined,false,true
+All India Quota,2026,3,PG,cand_pg_005,45200,510,AIQ,GEN,"Rangaraya Medical College, Kakinada",Andhra Pradesh,GOVT,MD Hospital Administration,Non-Clinical,Degree,false,Not Admitted,Not joined,false,true
+All India Quota,2026,0,PG,cand_pg_006,62000,720,AIQ,SC,"Rangaraya Medical College, Kakinada",Andhra Pradesh,GOVT,MD Anatomy,Pre-Clinical,Degree,true,Admitted,Joined,false,true
+All India Quota,2026,1,PG,cand_pg_007,120,8,INI / AIQ,GEN,All India Institute of Medical Sciences New Delhi,Delhi,AIIMS,MCh Neuro Surgery (6 Years),Clinical,Degree(6 Years),true,Admitted,Joined,false,true
+DNB Post MBBS,2026,1,PG,cand_pg_008,3250,42,DNB Post MBBS,GEN,Sir Ganga Ram Hospital New Delhi,Delhi,PRIVATE,DNB General Medicine,Clinical,Degree,true,Admitted,Joined,false,true
+AFMS,2026,1,PG,cand_pg_009,9400,115,AFMS Priority III,SC,Armed Forces Medical College,Maharashtra,AFMC,MS General Surgery,Clinical,Degree,true,Admitted,Joined,false,true
+Deemed / Central,2026,2,PG,cand_pg_010,7820,98,Deemed Paid,GEN,Kasturba Medical College Manipal,Karnataka,DEEMED,MD General Medicine,Clinical,Degree,false,Not Admitted,Not joined,false,true
+CPS,2026,1,PG,cand_pg_011,48500,610,CPS Institutional,PWD,Bombay Hospital Institute of Medical Sciences,Maharashtra,PRIVATE,MD Radio-Diagnosis,Clinical,Diploma,true,Admitted,Joined,false,true
+All India Quota,2025,1,PG,cand_pg_012,42,2,INI / AIQ,GEN,All India Institute of Medical Sciences New Delhi,Delhi,AIIMS,MD General Medicine,Clinical,Degree,true,Admitted,Joined,false,true
+All India Quota,2024,1,PG,cand_pg_013,38,2,INI / AIQ,GEN,All India Institute of Medical Sciences New Delhi,Delhi,AIIMS,MD General Medicine,Clinical,Degree,true,Admitted,Joined,false,true
+All India Quota,2026,1,PG,cand_pg_merit_014,125000,1800,AIQ,ST,,,,Clinical,Degree,,Info NA,Info NA,true,true

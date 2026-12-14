@@ -1,5 +1,21 @@
 session,course,state,instituteName,instituteShortName,instituteType,programName,courseType,degreeType,fromSeats,toSeats,remarks,isPublished
+2026,UG,Delhi,All India Institute of Medical Sciences New Delhi,AIIMS Delhi,AIIMS,MBBS,Clinical,Degree,107,125,Seat expansion in 2026 session,true
+2026,UG,Maharashtra,Seth GS Medical College and KEM Hospital,KEM Mumbai,GOVT,MBBS,Clinical,Degree,220,250,Maharashtra UG intake enhancement,true
+2026,UG,Karnataka,Kasturba Medical College Manipal,KMC Manipal,DEEMED,MBBS,Clinical,Degree,200,250,Deemed UG intake increase,true
+2026,UG,Tamil Nadu,Christian Medical College Vellore,CMC Vellore,PRIVATE,MBBS,Clinical,Degree,85,100,Private UG seat increase,true
+2026,UG,Haryana,ESIC Medical College and Hospital Faridabad,ESIC Faridabad,ESIC,MBBS,Clinical,Degree,100,125,ESIC UG intake addition,true
+2026,UG,Maharashtra,Armed Forces Medical College,AFMC Pune,AFMC,MBBS,Clinical,Degree,130,150,AFMS UG approved intake increase,true
+2025,UG,Karnataka,Bangalore Medical College and Research Institute,BMCRI Bangalore,GOVT,MBBS,Clinical,Degree,200,250,2025 UG intake enhancement,true
+2024,UG,Tamil Nadu,Madras Medical College,MMC Chennai,GOVT,MBBS,Clinical,Degree,220,250,2024 UG seat increase,true
 2026,PG,Karnataka,"AJ Institute of Medical Sciences & Research Centre, Mangalore","AJIMS, Mangalore",PRIVATE,MD Emergency Medicine,Clinical,MD,3,6,Increase in Seats in 2026 session,true
 2026,PG,Andhra Pradesh,"Rangaraya Medical College, Kakinada",RMC Kakinada,GOVT,MD Anaesthesiology,Clinical,Degree,10,14,New PG seats approved by NMC,true
+2026,PG,Andhra Pradesh,"Rangaraya Medical College, Kakinada",RMC Kakinada,GOVT,MD Hospital Administration,Non-Clinical,Degree,4,6,Non-clinical PG seats added,true
+2026,PG,Andhra Pradesh,"Rangaraya Medical College, Kakinada",RMC Kakinada,GOVT,MD Anatomy,Pre-Clinical,Degree,2,4,Pre-clinical PG seats added,true
+2026,PG,Maharashtra,Seth GS Medical College and KEM Hospital,KEM Mumbai,GOVT,MD Pathology,Para-Clinical,Degree,8,12,Para-clinical PG seats added,true
+2026,PG,Uttar Pradesh,King George Medical University,KGMU Lucknow,GOVT,Diploma in Anaesthesia,Para-Clinical,Diploma,4,6,PG Diploma intake increase,true
+2026,PG,Delhi,All India Institute of Medical Sciences New Delhi,AIIMS Delhi,AIIMS,MCh Neuro Surgery (6 Years),Clinical,Degree(6 Years),2,4,6-year MCh seat addition,true
+2026,PG,Delhi,ESIC Medical College and PGIMSR Basaidarapur,ESIC Delhi,ESIC,MD Paediatrics,Clinical,Degree,6,8,ESIC PG Paediatrics seat addition,true
+2026,PG,Maharashtra,Armed Forces Medical College,AFMC Pune,AFMC,MS General Surgery,Clinical,Degree,8,10,AFMS PG Surgery increase,true
+2026,PG,Karnataka,Kasturba Medical College Manipal,KMC Manipal,DEEMED,MD General Medicine,Clinical,Degree,18,24,Deemed PG Medicine seat addition,true
 2025,PG,Maharashtra,Seth GS Medical College and KEM Hospital,KEM Mumbai,GOVT,MD General Medicine,Clinical,MD,14,18,Approved intake revision,true
-2026,UG,Delhi,All India Institute of Medical Sciences New Delhi,AIIMS Delhi,AIIMS,MBBS,Clinical,Degree,107,125,Seat expansion in 2026 session,true
+2024,PG,Uttar Pradesh,King George Medical University,KGMU Lucknow,GOVT,MS Orthopaedics,Clinical,Degree,8,12,2024 PG Ortho increase,true

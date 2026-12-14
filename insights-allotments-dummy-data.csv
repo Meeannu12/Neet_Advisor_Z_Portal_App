@@ -1,11 +1,26 @@
 collegeName,state,course,programName,counsellingType,quotaName,session,round,candidateCategory,rankType,stateId,allottedRank,choiceNumber,vacancies,remarks
-All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_1,GEN,AIR,,1,1,2,First round top AIR allotment
-All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_1,GEN,AIR,,3,2,1,First round top AIR allotment
-All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_2,GEN,AIR,,51,4,1,Upgraded in Round 2
-Maulana Azad Medical College,Delhi,UG,MBBS,All India Quota,AIQ 15%,2026,ROUND_1,GEN,AIR,,88,3,3,MCC AIQ allotment
-Grant Government Medical College,Maharashtra,UG,MBBS,State Quota,Maharashtra 85%,2026,ROUND_1,OBC,STATE,MH,4210,5,5,Maharashtra CET state merit allotment
-Grant Government Medical College,Maharashtra,UG,MBBS,All India Quota,AIQ 15%,2026,ROUND_1,GEN,AIR,,2150,6,2,MCC AIQ 15% allotment
-Kasturba Medical College Manipal,Karnataka,UG,MBBS,Deemed / Central,Deemed Paid,2026,ROUND_1,GEN,AIR,,28400,12,6,MCC Deemed allotment
-All India Institute of Medical Sciences New Delhi,Delhi,PG,MD General Medicine,All India Quota,INI / AIQ,2026,ROUND_1,GEN,AIR,,12,1,1,INI-CET / AIQ allotment
-Seth GS Medical College and KEM Hospital,Maharashtra,PG,MD General Medicine,All India Quota,AIQ 50%,2026,ROUND_1,GEN,AIR,,145,2,2,MCC PG Round 1 allotment
-Kasturba Medical College Manipal,Karnataka,PG,MD General Medicine,Deemed / Central,Deemed Paid,2026,ROUND_1,GEN,AIR,,8420,8,4,Deemed PG allotment
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2024,ROUND_1,GEN,AIR,,1,1,2,2024 AIIMS UG Round 1 AIR allotment
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2025,ROUND_1,GEN,AIR,,3,2,1,2025 AIIMS UG Round 1 AIR allotment
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_1,GEN,AIR,,4,1,2,2026 AIIMS UG Round 1 AIR allotment
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_2,EWS,AIR,,185,3,1,2026 AIIMS UG Round 2 EWS allotment
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_1,OBC,AIR,,95,2,1,2026 AIIMS UG OBC allotment
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_2,SC,AIR,,520,4,1,2026 AIIMS UG SC allotment
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,ROUND_3,ST,AIR,,1320,5,1,2026 AIIMS UG ST allotment
+All India Institute of Medical Sciences New Delhi,Delhi,UG,MBBS,All India Quota,AIQ 100%,2026,STRAY,PWD,AIR,,4100,8,1,2026 AIIMS UG PWD stray allotment
+Maulana Azad Medical College,Delhi,UG,MBBS,State Quota,Delhi State 85%,2026,ROUND_1,GEN,STATE,DL,180,2,2,Delhi State Rank UG allotment
+Seth GS Medical College and KEM Hospital,Maharashtra,UG,MBBS,State Quota,Maharashtra 85%,2026,ROUND_1,GEN,STATE,MH,480,3,2,Maharashtra State Rank UG allotment
+Armed Forces Medical College,Maharashtra,UG,MBBS,AFMS,AFMS Quota,2026,ROUND_1,GEN,AIR,,620,1,3,AFMS UG allotment
+ESIC Medical College and Hospital Faridabad,Haryana,UG,MBBS,All India Quota,ESIC Insured Persons,2026,ROUND_2,GEN,AIR,,12400,6,2,ESIC UG allotment
+Kasturba Medical College Manipal,Karnataka,UG,MBBS,Deemed / Central,Deemed Paid,2026,ROUND_2,GEN,AIR,,28900,11,4,Deemed UG allotment
+Christian Medical College Vellore,Tamil Nadu,UG,MBBS,Management / NRI,Management Quota,2026,ROUND_1,GEN,AIR,,2150,4,2,Private Management UG allotment
+All India Institute of Medical Sciences New Delhi,Delhi,PG,MD General Medicine,All India Quota,INI / AIQ,2024,ROUND_1,GEN,AIR,,12,1,1,2024 AIIMS PG Medicine allotment
+All India Institute of Medical Sciences New Delhi,Delhi,PG,MD General Medicine,All India Quota,INI / AIQ,2025,ROUND_1,GEN,AIR,,15,1,1,2025 AIIMS PG Medicine allotment
+All India Institute of Medical Sciences New Delhi,Delhi,PG,MD General Medicine,All India Quota,INI / AIQ,2026,ROUND_1,GEN,AIR,,18,1,1,2026 AIIMS PG Medicine allotment
+"Rangaraya Medical College, Kakinada",Andhra Pradesh,PG,MD Anaesthesiology,All India Quota,AIQ,2026,ROUND_1,GEN,AIR,,14200,7,3,RMC Kakinada PG AIR allotment
+"Rangaraya Medical College, Kakinada",Andhra Pradesh,PG,MD Anaesthesiology,State Quota,AP Govt Quota,2024,ROUND_1,GEN,STATE,AP,15799,4,2,RMC Kakinada AP State Rank allotment
+Seth GS Medical College and KEM Hospital,Maharashtra,PG,MD General Medicine,All India Quota,AIQ 50%,2026,ROUND_1,GEN,AIR,,195,2,1,KEM Mumbai PG AIR allotment
+King George Medical University,Uttar Pradesh,PG,MS Orthopaedics,All India Quota,AIQ 50%,2026,ROUND_2,OBC,AIR,,2450,5,1,KGMU PG Ortho OBC allotment
+Kasturba Medical College Manipal,Karnataka,PG,MD General Medicine,Deemed / Central,Deemed Paid,2026,ROUND_1,GEN,AIR,,7820,9,3,KMC Manipal Deemed PG allotment
+Sir Ganga Ram Hospital New Delhi,Delhi,PG,DNB General Medicine,DNB Post MBBS,DNB Post MBBS,2026,ROUND_1,GEN,AIR,,3250,4,2,DNB Post MBBS PG allotment
+Armed Forces Medical College,Maharashtra,PG,MS General Surgery,AFMS,AFMS Priority III,2026,ROUND_1,SC,AIR,,9400,3,1,AFMS PG Surgery allotment
+Bombay Hospital Institute of Medical Sciences,Maharashtra,PG,MD Radio-Diagnosis,CPS,CPS Institutional,2026,ROUND_1,GEN-PwD,AIR,,48500,6,1,CPS PG Radio-Diagnosis allotment

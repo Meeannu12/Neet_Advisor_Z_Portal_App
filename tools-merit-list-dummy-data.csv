@@ -1,5 +1,20 @@
 counsellingType,session,course,listType,listTypeName,round,serialNumber,rollNumber,marks,allIndiaRank,stateRank,categories,isPublished
+All India Quota,2026,UG,non-service,Non-Service Merit List,1,1,2601001001,715.0,18,1,GEN,true
+All India Quota,2026,UG,non-service,Non-Service Merit List,1,2,2601001002,705.0,186,4,OBC|EWS,true
+All India Quota,2026,UG,non-service-minority,Non-Service Minority Merit List,1,1,2601001003,690.0,645,12,SC|MIN,true
+All India Quota,2026,UG,non-service-pwd,Non-Service PwD Merit List,1,1,2601001004,595.0,4500,3,GEN-PwD|PWD,true
+State Quota,2026,UG,non-service,Non-Service Merit List,1,1,2601002001,695.0,412,1,GEN,true
+State Quota,2026,UG,non-service,Non-Service Merit List,2,1,2601002002,682.0,920,3,ST,true
+All India Quota,2025,UG,non-service,Non-Service Merit List,1,1,2501001001,716.0,45,2,GEN,true
+All India Quota,2024,UG,non-service,Non-Service Merit List,1,1,2401001001,718.0,42,1,GEN,true
 Andhra Pradesh Government Quota - PG Medical,2026,PG,in-service,In-Service Merit List,1,1,26661014114,494.0,13561,1,BCA-FEM,true
 Andhra Pradesh Government Quota - PG Medical,2026,PG,in-service,In-Service Merit List,1,2,26661014228,482.5,16840,2,OC|LOCAL,true
+Andhra Pradesh Government Quota - PG Medical,2026,PG,in-service-minority,In-Service Minority Merit List,1,1,26661014500,468.0,21400,5,BCM|MIN,true
 Andhra Pradesh Government Quota - PG Medical,2026,PG,non-service,Non-Service Merit List,1,1,26661020001,615.0,1240,1,GEN,true
+Andhra Pradesh Government Quota - PG Medical,2026,PG,non-service-minority,Non-Service Minority Merit List,1,1,26661025008,542.0,6420,4,OBC|MIN,true
 Andhra Pradesh Government Quota - PG Medical,2026,PG,non-service-pwd,Non-Service PwD Merit List,1,1,26661030019,380.0,48920,1,GEN-PwD|PWD,true
+All India Quota,2026,PG,non-service,Non-Service Merit List,1,1,26662000001,662.0,1,1,GEN|EWS,true
+All India Quota,2026,PG,non-service,Non-Service Merit List,2,1,26662000002,654.0,53,2,OBC,true
+All India Quota,2025,PG,non-service,Non-Service Merit List,1,1,25662000001,665.0,49,1,GEN,true
+All India Quota,2024,PG,non-service,Non-Service Merit List,1,1,24662000001,668.0,46,1,GEN,true
+State Quota,2026,PG,in-service,In-Service Merit List,1,1,26663000010,510.0,11200,1,SC,true
