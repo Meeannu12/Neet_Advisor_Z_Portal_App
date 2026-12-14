@@ -18,21 +18,15 @@ and repository; this is not a new Insights endpoint.
 The results screen has:
 
 - A back button and the selected counselling name.
-- Search across institute, city/state, and course in reports that expose the search field.
-- Session/year selection (2024, 2025, 2026); Closing Ranks also has an `All`
-  selection that displays rounds across all three sessions.
+- Search across institute, city/state, and course.
+- Session/year selection (2024, 2025, 2026).
 - A filters sheet with selectable facets, `Clear filters`, `Save filter`, and
   `View results` actions. Saved filter sets are local to the current screen in
   the current mock build.
-- Sorting by report-specific options. Allotments uses default, institute, fee,
-  and closing rank with direction. Closing Ranks and Seat Matrix use a radio
-  sort sheet for institute, course, fee, stipend year 1, bond years, beds, and
-  closing rank by session/round. Fee, Stipend & Bond uses a radio sort sheet
-  for default, institute name, course name, fee, stipend year 1, bond years,
-  and beds.
+- Sorting by default, institute, fee, or closing rank, with ascending or
+  descending direction.
 - Table and card result views. Tapping a result opens its details sheet.
 - Year/round closing-rank values and missing-data values shown as an em dash.
-  The mock has columns for 2024 R1–R5, 2025 R1–R4, and 2026 R1–R2.
 
 The tutorial video tile is currently a placeholder. The sample result records
 are illustrative only. Counts and all clinical/counselling data must come from
@@ -88,9 +82,9 @@ GET /api/v1/insights/{report}/{recordId}?counsellingTypeId=<id>&session=2026
 ```
 
 This provides the expanded institute/seat details, remarks, fee/bond detail,
-vacancies, and closing ranks used by the result details sheet. The concrete
-contract below requires it; result list rows also contain the same detail
-fields so the current UI can open a details sheet without another request.
+vacancies, and closing ranks used by the result details sheet. It can be
+omitted if the list response always contains all those fields and payload size
+is acceptable.
 
 ## 3. Query contract
 
@@ -99,11 +93,11 @@ All four result routes should accept:
 | Query parameter                | Type                             | Meaning                                                                               |
 | ------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------- |
 | `counsellingTypeId`            | string, required                 | Counselling type stable ID                                                            |
-| `session`                      | string, required                 | `2024`, `2025`, `2026`; Closing Ranks also accepts `ALL` |
+| `session`                      | string, required                 | Session/year selected in the UI; agree on canonical format (e.g. `2026` vs `2026-27`) |
 | `page`                         | integer, default `1`             | One-based page number                                                                 |
 | `limit`                        | integer, default `30`, max `100` | Page size                                                                             |
 | `search`                       | string, optional                 | Match institute, city/state, course, and applicable identifiers                       |
-| `sortBy`                       | string enum, optional            | Use the exact per-report values in section 9.1 |
+| `sortBy`                       | enum, optional                   | `default`, `institute`, `fee`, `closingRank`, `choiceNumber` where applicable         |
 | `sortOrder`                    | enum, optional                   | `asc` or `desc`                                                                       |
 | `rankMin`, `rankMax`           | integer, optional                | AIR or state rank range, according to `rankType`                                      |
 | `rankType`                     | enum, optional                   | `AIR` or `STATE`; required when rank bounds are supplied                              |
@@ -185,31 +179,27 @@ Common fields for each report record:
       "round": "ROUND_1",
       "rankType": "AIR",
       "categoryId": "GEN",
-      "rank": 108,
-      "displayCount": 1
+      "rank": 108
     },
     {
       "session": "2025",
       "round": "ROUND_1",
       "rankType": "AIR",
       "categoryId": "GEN",
-      "rank": 142,
-      "displayCount": 2
+      "rank": 103
     },
     {
       "session": "2026",
       "round": "ROUND_1",
       "rankType": "AIR",
       "categoryId": "GEN",
-      "rank": 12,
-      "displayCount": 1
+      "rank": 98
     }
   ],
   "fee": {
     "annualTuition": 54500,
     "currency": "INR",
     "hostelFee": null,
-    "hostelFeeDescription": "Verify if hostel is available; hostel fee is not applicable for these courses. HRA is deducted after hostel allotment.",
     "updatedFor": "2026",
     "remarks": "Fees are based on the MCC Participating Institute information. Kindly verify with the institute at the time of admission."
   },
@@ -236,12 +226,11 @@ Common fields for each report record:
 }
 ```
 
-Include the fields specified for each report. Nullable scalar values must be
-returned as `null`; collection fields must be returned as `[]` when empty.
-Include `closingRanks[]` for Allotments, Closing Ranks, and Seat Matrix. Each
-entry may include `displayCount` when the source provides the parenthetical
-value shown beside a rank; use `null` when unavailable. Fee, Stipend & Bond
-must include fee, stipend, and bond objects plus their remarks.
+Fields not applicable to a report can be omitted or returned as `null`; choose
+one convention and document it. The UI treats missing values as “—”. Include
+`closingRanks[]` for Allotments and Closing Ranks. Seat Matrix should include
+seat/vacancy counts. Fee, Stipend & Bond should include fee, stipend and bond
+objects plus their remarks.
 
 ## 6. Report-specific requirements
 
@@ -291,43 +280,25 @@ discarded when the process restarts.
 Tapping an allotment row opens the details sheet. Include institute name, state,
 beds, course, quota, category and the actual allotment rank, followed by Fee,
 Bond, Stipend and Deduction detail cards. The fee card needs annual tuition,
-hostel fee (nullable, displayed as “Info not available”), an optional
-`hostelFeeDescription` for explanatory source text, `updatedFor`, and remarks.
-Bond needs duration, penalty, `updatedFor` per value, and remarks. Stipend
-should allow year-wise values (at least years 1–3), an `updatedFor` session
-and remarks. Deduction details are a list of label/value pairs. Keep currency
-explicit and format INR amounts in Indian digit grouping.
+hostel fee (nullable, displayed as “Info not available”), `updatedFor`, and
+remarks. Bond needs duration, penalty, `updatedFor` per value, and remarks.
+Stipend should allow year-wise values (at least years 1–3), an `updatedFor`
+session and remarks. Deduction details are a list of label/value pairs. Keep
+currency explicit and format INR amounts in Indian digit grouping.
 
 ### Closing Ranks
 
-Return closing-rank values by session, round, rank type, and category. Its
-detail sheet also presents counselling, course, quota, category, fee, hostel
-fee notes, bond, year-wise stipend, deductions, and full rank history. A
-missing combination is not rank `0`; omit the entry or set `rank: null`, and
-the client renders it as “—”. Support filtering by rank type and rank
-range. Closing Ranks can show 2024, 2025, 2026, or all sessions together. The
-current mock displays rounds 1–5 for 2024, 1–4 for 2025, and 1–2 for 2026;
-return only rounds available in the source. `displayCount`, when supplied, is
-rendered in parentheses after the rank.
+Return closing-rank values by session, round, and category. A missing
+combination is not rank `0`; either omit the entry or set `rank: null`, and the
+client renders it as “—”. Support filtering by rank type and rank range.
 
 ### Seat Matrix
 
-Return seat data by institute, course, quota, category, state, session and
-round. The screen has a session selector plus an expandable Closing Rank
-Filters section with rank type and a 2024/2025/2026/All rank-history selector.
-Its table includes institute, course, round, quota, category, state, seat
-display value, fee, stipend year 1, bond years, bond penalty, beds, and the
-selected closing-rank columns. The card shows vacancies and round in its
-header, then institute/course/fee/quota/category and a horizontally scrollable
-rank history. The detail sheet includes course, quota, category, actual
-vacancies, full closing-rank history, and the Fee, Bond, Stipend, and
-Deduction details.
-
-Required seat data:
+Return seat counts by institute, course, quota, category, state, session and
+round. Recommended additional data:
 
 ```json
 "seats": {
-  "displayValue": "0+2(VV)",
   "total": 120,
   "available": 8,
   "allotted": 112,
@@ -335,37 +306,15 @@ Required seat data:
 }
 ```
 
-Keep current vacant seats, sanctioned seats, allotted seats, and reported
-allotment vacancies separate. The exact mapping is defined in section 9.3.
+Clarify whether `vacancies` means current vacant seats, sanctioned seats, or
+reported allotment vacancies. Do not use one ambiguous count for all three.
 
 ### Fee, Stipend & Bond
 
-The Fee, Stipend & Bond results show the selected session (2024, 2025, or
-2026), result count, table/card toggle, and the Filters and Sort actions. The
-results page does not show the choice-list preference or an inline search
-field. In table view, show State, Institute, Course, Quota, Fee, Stipend Year
-1, Bond Years, Bond Penalty, and Beds. Financial values can carry a `*` when
-source remarks exist, plus a compact session badge such as `'26`. In card view,
-show institute, state and beds, course and quota, then Fee, Stipend Year 1,
-and Bond Years with Bond Penalty. The default mock page starts with the UCMS,
-Lady Hardinge, MAMC, VMMC, and ABVIMS examples from the reference screens.
-
-Opening a row shows institute name, state, beds, course, and quota, followed by
-the detail cards in this order:
-
-1. Fee Details: annual fee, hostel fee (or explanatory hostel-fee text),
-   `updatedFor`, and source remarks.
-2. Bond Details: bond years and penalty, with `updatedFor` per value, plus
-   remarks.
-3. Stipend Details: every supplied year (at least years 1–3), `updatedFor`,
-   and remarks.
-4. Deduction Details: a list of `{label, value}` entries when present, such as
-   the seat-leaving penalty.
-
-Preserve raw source remarks because they can include one-off charges, hostel
-conditions, HRA/TDS deductions, or bond conditions. Include an `updatedAt` or
-source freshness marker per record. A missing hostel fee should remain distinct
-from a textual explanation such as “Rs. 16,000 (Hostel fee may vary…)”.
+Return annual tuition and hostel-fee bounds where available, stipend (ideally
+year-wise), bond years, bond penalty, currency and remarks. Preserve raw
+remarks from the source because they can contain important one-off charges or
+bond conditions. Include an `updatedAt` or source freshness marker per record.
 
 ## 7. Filter catalog response
 
@@ -476,358 +425,21 @@ The API must return filtered records, a correct `total`, and the closing-rank
 history needed to show the multi-year comparison. Search and filters must be
 applied before pagination. Stable ordering is required between pages.
 
-## 9. Concrete backend contract
+## 9. Mock-to-backend replacement checklist
 
-Implement the concrete choices in this section as the API contract. They
-resolve the earlier examples: sessions use four-digit years; absent numeric
-values use JSON `null`; collections with no values use `[]`; all amount fields
-are INR; and the frontend should not infer IDs, ranks, vacancies, or freshness
-from display text. All endpoints use the standard `data` envelope below.
-
-### 9.1 Routes and parameters
-
-| Method and route | Required query | Purpose |
-| --- | --- | --- |
-| `GET /api/v1/insights/allotments` | `counsellingTypeId`, `session` | Candidate allotment history and choice-list row data |
-| `GET /api/v1/insights/closing-ranks` | `counsellingTypeId`, `session` | Closing-rank rows; `session=ALL` returns all sessions |
-| `GET /api/v1/insights/seat-matrix` | `counsellingTypeId`, `session` | Seat matrix for the selected main session |
-| `GET /api/v1/insights/fees-stipend-bond` | `counsellingTypeId`, `session` | Institute/course financial details |
-| `GET /api/v1/insights/filters` | `report`, `counsellingTypeId`, `session` | Valid filter facets for that result view |
-| `GET /api/v1/insights/{report}/{recordId}` | `counsellingTypeId`, `session` | Complete record detail; `{report}` is one of the four route names above |
-
-`session` is exactly `2024`, `2025`, or `2026`. Closing Ranks also accepts
-`ALL`. Seat Matrix accepts optional `rankHistorySession=2024|2025|2026|ALL`;
-this controls which rank-history columns are returned and does not change the
-main seat-matrix session. Other reports reject `ALL` and
-`rankHistorySession`.
-
-All result routes accept `page` (default `1`), `limit` (default `30`, max
-`100`), `search`, `sortBy`, `sortOrder`, and report-supported filters. Arrays
-are sent as repeated query keys, for example
-`quotas[]=AIQ&quotas[]=DU`. `sortOrder` is `asc` or `desc`, default `asc`.
-`sortBy` values are:
-
-| Report | `sortBy` values |
-| --- | --- |
-| Allotments | `default`, `institute`, `fee`, `closingRank`, `choiceNumber` |
-| Closing Ranks | `default`, `institute`, `course`, `fee`, `stipendYear1`, `bondYears`, `beds`, `closingRank:<session>:<round>` |
-| Seat Matrix | `default`, `institute`, `course`, `fee`, `stipendYear1`, `bondYears`, `beds`, `closingRank:<session>:<round>` |
-| Fee, Stipend & Bond | `default`, `institute`, `course`, `fee`, `stipendYear1`, `bondYears`, `beds` |
-
-Closing-rank sorting examples: `closingRank:2026:1`. `default` means stable
-source order. If a sort value is missing, place that row after rows with a
-value, regardless of sort direction. Apply search, filters, and sorting before
-pagination. Keep ordering stable between pages by using `id` as a final
-tie-breaker.
-
-Range parameters are inclusive. For unknown values, a record does not match a
-range filter. Multiple selected values in one facet are OR-ed; separate facets
-are AND-ed. `rankMin`/`rankMax` require `rankType=AIR|STATE`.
-
-Supported filter query names: `rankMin`, `rankMax`, `rankType`, `rounds[]`,
-`quotas[]`, `categories[]`, `states[]`, `instituteIds[]`,
-`instituteTypes[]`, `bedsMin`, `bedsMax`, `feeMin`, `feeMax`,
-`bondYearsMin`, `bondYearsMax`, `courseIds[]`, `courseTypes[]`, and
-`degreeTypes[]`. Unsupported filter keys for a report should return `400` with
-`error.code=UNSUPPORTED_FILTER`; do not silently report unfiltered results.
-
-### 9.2 Exact result response and record schema
-
-Every result endpoint returns this envelope. `total` is the filtered total,
-not the current page length; `hasMore` is true exactly when another page
-exists. Return every property below; use `null` for unknown single values and
-an empty array for empty collections. `records` is an array of records in the
-report-specific shapes in section 9.3.
-
-```json
-{
-  "data": {
-    "report": "fees-stipend-bond",
-    "counsellingType": {
-      "id": "counselling-type-id",
-      "name": "All India Counseling - PG Medical"
-    },
-    "session": "2026",
-    "total": 11143,
-    "page": 1,
-    "limit": 30,
-    "hasMore": true,
-    "availableSessions": ["2024", "2025", "2026"],
-    "records": []
-  }
-}
-```
-
-Shared record properties:
-
-```json
-{
-  "id": "stable-record-id",
-  "institute": {
-    "id": "stable-institute-id",
-    "name": "University College of Medical Sciences & GTB Hospital, New Delhi",
-    "city": "Delhi",
-    "state": { "id": "DL", "name": "Delhi" },
-    "address": "Delhi, India",
-    "type": { "id": "GOVT", "name": "Government Institute" },
-    "beds": 1526
-  },
-  "course": {
-    "id": "stable-course-id",
-    "name": "MS Orthopaedics",
-    "type": { "id": "CLINICAL", "name": "Clinical" },
-    "degreeType": { "id": "MS", "name": "MS" }
-  },
-  "round": { "id": "ROUND_1", "name": "Round 1", "number": 1 },
-  "quota": { "id": "DU", "name": "DU" },
-  "category": { "id": "GEN", "name": "GEN" },
-  "fee": {
-    "annualTuition": 47220,
-    "currency": "INR",
-    "hostelFee": null,
-    "hostelFeeDescription": "Rs. 16,000 (Hostel fee may vary, Kindly verify with the institute)",
-    "updatedFor": "2026",
-    "remarks": "Mode of Payment : Online. Total Rs. 57,220 to be paid at the time of admissions (Includes Annual fees : Rs. 47,220 + Caution Money (Refundable) : Rs. 10,000)."
-  },
-  "bond": {
-    "years": 1,
-    "penalty": 20000000,
-    "currency": "INR",
-    "updatedFor": "2026",
-    "remarks": "-"
-  },
-  "stipend": {
-    "year1": 136062,
-    "year2": 139836,
-    "year3": 143610,
-    "currency": "INR",
-    "updatedFor": "2026",
-    "remarks": "Includes HRA. Tax deduction applicable. Rs. 16000 - 18000 may be deducted for HRA if staying in Hostel. 95k to 1 lakh in hand if TDS and HRA deducted."
-  },
-  "deductionDetails": [
-    { "label": "Seat Leaving Penalty (Course discontinuation)", "value": "Rs. 10 Lakhs." }
-  ],
-  "remarks": null,
-  "updatedAt": "2026-12-10T10:00:00.000Z"
-}
-```
-
-`fee.annualTuition`, `fee.hostelFee`, `bond.penalty`, and stipend year values
-are integer whole-rupee amounts in INR (not paise). `hostelFee`
-and `hostelFeeDescription` are independent: return a number when known, a
-description when the source supplies text, and `null` when each is unknown.
-`updatedFor` is a four-digit session string or `null`. Remarks are unmodified
-source strings or `null`; do not replace `null` with a dash. The app displays
-the dash when a remarks field is null/empty.
-
-### 9.3 Report-specific record fields
-
-Add these fields to the shared record for each report. All fields shown are
-required, including nullable fields and empty arrays.
-
-**Allotments** adds the candidate's actual rank values, choice identifiers,
-and closing history:
-
-```json
-{
-  "allotmentRanks": [
-    { "rankType": "AIR", "value": 3, "stateId": null },
-    { "rankType": "STATE", "value": 91, "stateId": "DL" }
-  ],
-  "choiceNumber": 12,
-  "counsellingTypeId": "counselling-type-id",
-  "instituteId": "stable-institute-id",
-  "courseId": "stable-course-id",
-  "quotaId": "AIQ",
-  "categoryId": "GEN",
-  "vacancies": 1,
-  "closingRanks": [
-    { "session": "2024", "round": "ROUND_1", "rankType": "AIR", "categoryId": "GEN", "rank": 108, "displayCount": 1 },
-    { "session": "2025", "round": "ROUND_1", "rankType": "AIR", "categoryId": "GEN", "rank": 142, "displayCount": 2 },
-    { "session": "2026", "round": "ROUND_1", "rankType": "AIR", "categoryId": "GEN", "rank": 12, "displayCount": 1 }
-  ],
-  "choiceListReferences": []
-}
-```
-
-Return both AIR and state-rank entries in `allotmentRanks` when available.
-`stateId` is required for `STATE` and `null` for `AIR`. `vacancies` is the
-source's reported actual allotment vacancy count. `choiceListReferences` is
-reserved for saved server-side associations; return `[]` when none. The UI
-uses the stable institute/course/quota/category/counselling IDs to add this
-row to an existing choice list; do not provide mock IDs.
-
-**Closing Ranks** adds `closingRanks` and uses `rankType` and category to
-identify each published rank:
-
-```json
-{
-  "rankType": "AIR",
-  "vacancies": null,
-  "closingRanks": [
-    { "session": "2024", "round": "ROUND_1", "rankType": "AIR", "categoryId": "GEN", "rank": 108, "displayCount": 1 },
-    { "session": "2025", "round": "ROUND_1", "rankType": "AIR", "categoryId": "GEN", "rank": 142, "displayCount": 2 },
-    { "session": "2026", "round": "ROUND_1", "rankType": "AIR", "categoryId": "GEN", "rank": 12, "displayCount": 1 }
-  ]
-}
-```
-
-`rank` and `displayCount` are nullable integers. `closingRanks` contains only
-source-provided combinations; the UI renders a missing combination as `—`.
-`round`/`category` on the parent identify the row. For state ranks include
-`stateId` on each closing-rank item.
-
-**Seat Matrix** adds seat counts and closing ranks for that seat combination:
-
-```json
-{
-  "seats": {
-    "displayValue": "0+2(VV)",
-    "sanctioned": 120,
-    "available": 8,
-    "allotted": 112,
-    "actualVacancies": 3
-  },
-  "closingRanks": [
-    { "session": "2024", "round": "ROUND_1", "rankType": "AIR", "categoryId": "GEN", "rank": 108, "displayCount": 1 }
-  ]
-}
-```
-
-`displayValue` is the source label shown in the Seats column (for example,
-`1`, `8`, or `0+2(VV)`). The four numeric counts are nullable integers.
-`actualVacancies` is the count shown in the card header; it must not be
-substituted with `available`, `sanctioned`, or `allotted`. Include the selected
-rank-history entries for 2024 R1–R5, 2025 R1–R4, and 2026 R1–R2 where the
-source has them.
-
-**Fee, Stipend & Bond** uses the shared `fee`, `bond`, `stipend`, and
-`deductionDetails` objects. `closingRanks` is `[]` and `vacancies` is `null`
-unless the fee source explicitly supplies them. These records are keyed by
-institute/course/quota (and session), not by allotment round. Keep `round` as
-`null` when the source does not define one.
-
-### 9.4 Filter catalog shape
-
-`GET /api/v1/insights/filters` returns only facets supported for the requested
-report/counselling/session. Use stable option IDs in requests and responses.
-The `range` shape has inclusive integer/amount bounds and units; the
-`multiSelect` shape has `options`. Large course/institute catalogues set
-`searchable: true`; their option values are fetched from the same route with
-`facet=<key>&search=<text>&page=<n>&limit=<n>`.
-
-For the initial facet catalog request, omit `facet`, `search`, `page`, and
-`limit`; return all supported facets and up to 30 initial options per facet.
-For option search, return only that facet's options using this shape:
-
-```json
-{
-  "data": {
-    "report": "fees-stipend-bond",
-    "counsellingTypeId": "counselling-type-id",
-    "session": "2026",
-    "facet": "instituteIds",
-    "page": 1,
-    "limit": 30,
-    "hasMore": false,
-    "options": [
-      { "id": "stable-institute-id", "label": "University College of Medical Sciences" }
-    ]
-  }
-}
-```
-
-```json
-{
-  "data": {
-    "report": "fees-stipend-bond",
-    "counsellingTypeId": "counselling-type-id",
-    "session": "2026",
-    "facets": [
-      { "key": "states", "label": "State", "type": "multiSelect", "searchable": false, "options": [{ "id": "DL", "label": "Delhi" }] },
-      { "key": "instituteIds", "label": "Institute", "type": "multiSelect", "searchable": true, "options": [{ "id": "stable-institute-id", "label": "University College of Medical Sciences" }] },
-      { "key": "quotas", "label": "Quota", "type": "multiSelect", "searchable": false, "options": [{ "id": "DU", "label": "DU" }] },
-      { "key": "courseIds", "label": "Course", "type": "multiSelect", "searchable": true, "options": [{ "id": "stable-course-id", "label": "MS Orthopaedics" }] },
-      { "key": "fee", "label": "Fee", "type": "range", "min": 0, "max": 10000000, "step": 1000, "unit": "INR" },
-      { "key": "bondYears", "label": "Bond", "type": "range", "min": 0, "max": 10, "step": 1, "unit": "years" },
-      { "key": "beds", "label": "Beds", "type": "range", "min": 0, "max": 10000, "step": 100, "unit": "beds" }
-    ]
-  }
-}
-```
-
-Allotments and Closing Ranks additionally expose Rank, Rounds, Category,
-Institute type, Course type, and Degree type. Seat Matrix additionally exposes
-Rounds and the same seat/institute/course facets. The Fee, Stipend & Bond UI
-filters by State, Institute, Course, Quota, Fee, Bond years, and Beds. Rank
-facets use `{ "key": "rank", "label": "Rank", "type": "range", "min": 1,
-"max": 2000000, "step": 1000, "unit": "rank", "rankTypes": ["AIR",
-"STATE"] }`.
-
-### 9.5 Detail, counselling, and error responses
-
-The detail endpoint returns `{ "data": { ...complete report record... } }`;
-the record shape is the same as the report's list item. The list endpoint must
-also include all fields required by the current UI so opening a detail sheet
-does not require a second request. The detail endpoint remains available for
-refresh/deep links.
-
-Use these request forms. Add the shared paging/sort parameters and any
-report-supported filters from section 9.1 as needed:
-
-```http
-GET /api/v1/insights/allotments?counsellingTypeId=counselling-type-id&session=2026&rankType=AIR&page=1&limit=30
-GET /api/v1/insights/closing-ranks?counsellingTypeId=counselling-type-id&session=ALL&rankType=AIR&page=1&limit=30
-GET /api/v1/insights/seat-matrix?counsellingTypeId=counselling-type-id&session=2026&rankHistorySession=ALL&page=1&limit=30
-GET /api/v1/insights/fees-stipend-bond?counsellingTypeId=counselling-type-id&session=2026&page=1&limit=30
-GET /api/v1/insights/filters?report=fees-stipend-bond&counsellingTypeId=counselling-type-id&session=2026
-GET /api/v1/insights/fees-stipend-bond/record-id?counsellingTypeId=counselling-type-id&session=2026
-```
-
-The existing counselling catalog must return grouped, selectable choices in
-this shape (retain any current fields too):
-
-```json
-{
-  "data": [
-    { "id": "stable-counselling-id", "name": "All India Counseling - PG Medical", "section": "Central", "subtitle": "Central", "courseLevel": "PG Medical", "sessions": ["2024", "2025", "2026"] }
-  ]
-}
-```
-
-Use HTTP `400` for invalid query/filter combinations, `401` for missing or
-expired authentication, `403` for an authenticated user without access, `404`
-for unknown counselling or record IDs, and `500` for unexpected failures.
-Return a consistent error body:
-
-```json
-{
-  "error": {
-    "code": "UNSUPPORTED_FILTER",
-    "message": "The filter is not supported for this report.",
-    "details": { "filter": "rankMin", "report": "fees-stipend-bond" }
-  }
-}
-```
-
-Use `details: null` when there are no field-level details. Never return a
-successful empty result for an invalid counselling ID or unsupported filter.
-
-## 10. Backend implementation checklist
-
-1. Create the routes and DTOs exactly as specified in section 9; use `2024`,
-   `2025`, `2026`, and `ALL` only where specified.
-2. Populate the counselling catalogue with real stable IDs, grouped sections,
-   and supported sessions. Never accept the app's `preview:` IDs.
-3. Provide stable IDs for every record, institute, course, quota, category,
-   state, institute type, course type, and degree type.
-4. Return remarks and year-wise values from source data; keep unknown numeric
-   fields null and unknown collections empty.
-5. Keep `vacancies`, `seats.available`, `seats.sanctioned`, and
-   `seats.actualVacancies` semantically distinct.
-6. Verify page totals, filtering, sorting, and detail lookups against the
-   schemas above. Replace `InsightsRepository.mock()` with the API-backed
-   repository without changing those response semantics.
+1. Agree on session representation (`2026` or academic-year string) and the
+   canonical round/category/quota identifiers.
+2. Implement the four result routes, common envelope, pagination and sort
+   semantics.
+3. Implement the scoped filter catalog with full options, including range
+   bounds and searchable catalogues.
+4. Confirm whether detail fields can be included in the result row or require
+   the detail endpoint.
+5. Confirm meanings and units for beds, vacancies, tuition, stipend, bond years
+   and penalty. Values are INR unless the payload explicitly says otherwise.
+6. Ensure row `id` is stable for favorite/choice-list actions and detail reads.
+7. Replace the local `InsightsRepository.mock()` implementation with a Dio API
+   client/repository and keep the screen's model mapping intact.
 
 The current Flutter fixture uses representative rows and locally filtered
 facets to make the screens interactive before these endpoints exist. Its
