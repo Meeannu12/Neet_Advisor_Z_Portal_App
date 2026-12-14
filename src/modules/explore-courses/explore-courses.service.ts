@@ -79,6 +79,19 @@ export class ExploreCoursesService {
 
         const searchTerm = query.search?.trim().toLowerCase();
 
+        const clinicalFilters = [
+            ...(query.clinicalType ?? []),
+            ...(query.clinicalTypes ?? []),
+        ];
+        const degreeTypeFilters = [
+            ...(query.degreeType ?? []),
+            ...(query.degreeTypes ?? []),
+        ];
+        const degreeTermFilters = [
+            ...(query.degreeTerm ?? []),
+            ...(query.degreeTerms ?? []),
+        ];
+
         const filtered = rows.filter((row) => {
             if (
                 scopedCourse &&
@@ -96,17 +109,17 @@ export class ExploreCoursesService {
             }
 
             const clinicalOpt = formatClinicalTypeOption(row.clinicalType);
-            if (!this.matchesOptionFilter(clinicalOpt, row.clinicalType, query.clinicalType)) {
+            if (!this.matchesOptionFilter(clinicalOpt, row.clinicalType, clinicalFilters)) {
                 return false;
             }
 
             const degreeTypeOpt = formatDegreeTypeOption(row.degreeType);
-            if (!this.matchesOptionFilter(degreeTypeOpt, row.degreeType, query.degreeType)) {
+            if (!this.matchesOptionFilter(degreeTypeOpt, row.degreeType, degreeTypeFilters)) {
                 return false;
             }
 
             const degreeTermOpt = formatDegreeTermOption(row.degreeTerm);
-            if (!this.matchesOptionFilter(degreeTermOpt, row.degreeTerm, query.degreeTerm)) {
+            if (!this.matchesOptionFilter(degreeTermOpt, row.degreeTerm, degreeTermFilters)) {
                 return false;
             }
 

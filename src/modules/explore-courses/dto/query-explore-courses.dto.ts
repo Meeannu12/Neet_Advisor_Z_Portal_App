@@ -30,13 +30,31 @@ export class QueryExploreCoursesDto {
     @Transform(({ value }) => toStringArray(value))
     @IsArray()
     @IsString({ each: true })
+    clinicalTypes?: string[];
+
+    @IsOptional()
+    @Transform(({ value }) => toStringArray(value))
+    @IsArray()
+    @IsString({ each: true })
     degreeType?: string[];
 
     @IsOptional()
     @Transform(({ value }) => toStringArray(value))
     @IsArray()
     @IsString({ each: true })
+    degreeTypes?: string[];
+
+    @IsOptional()
+    @Transform(({ value }) => toStringArray(value))
+    @IsArray()
+    @IsString({ each: true })
     degreeTerm?: string[];
+
+    @IsOptional()
+    @Transform(({ value }) => toStringArray(value))
+    @IsArray()
+    @IsString({ each: true })
+    degreeTerms?: string[];
 
     @IsOptional()
     @IsString()

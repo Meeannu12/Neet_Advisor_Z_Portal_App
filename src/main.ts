@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { Logger, ValidationPipe, type LogLevel } from '@nestjs/common';
 
@@ -8,7 +9,12 @@ async function bootstrap() {
       ? ['error', 'warn', 'log']
       : ['error', 'warn', 'log', 'debug', 'verbose'];
 
-  const app = await NestFactory.create(AppModule, { logger: logLevels });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: logLevels,
+  });
+  // Express 5 defaults to 'simple' query parser which keeps `param[]` literal keys
+  // and causes ValidationPipe(whitelist: true) to strip bracket array query params.
+  app.set('query parser', 'extended');
   const logger = new Logger('Bootstrap');
 
   // Prefix all REST API routes with /api/v1
