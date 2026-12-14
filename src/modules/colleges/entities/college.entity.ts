@@ -3,12 +3,15 @@ import {
     CreateDateColumn,
     Entity,
     Index,
+    JoinColumn,
+    ManyToOne,
     OneToMany,
     PrimaryGeneratedColumn,
     UpdateDateColumn,
 } from 'typeorm';
 import type { InstituteType } from '../constants/counselling.constants.js';
 import type { CollegeSeat } from './college-seat.entity.js';
+import type { University } from '../../universities/entities/university.entity.js';
 
 @Entity('colleges')
 export class College {
@@ -36,6 +39,13 @@ export class College {
     @Index()
     instituteType!: InstituteType;
 
+    @Column({ type: 'varchar', length: 60, nullable: true })
+    @Index()
+    managementType!: string | null;
+
+    @Column({ type: 'varchar', length: 100, nullable: true })
+    localDistinction!: string | null;
+
     @Column({ type: 'int', nullable: true })
     establishedYear!: number | null;
 
@@ -44,6 +54,14 @@ export class College {
 
     @Column({ type: 'varchar', length: 255, nullable: true })
     universityName!: string | null;
+
+    @Column({ type: 'uuid', nullable: true })
+    @Index()
+    universityId!: string | null;
+
+    @ManyToOne('University', 'colleges', { onDelete: 'SET NULL', nullable: true })
+    @JoinColumn({ name: 'universityId' })
+    university?: University | null;
 
     @Column({ type: 'varchar', length: 500, nullable: true })
     website!: string | null;

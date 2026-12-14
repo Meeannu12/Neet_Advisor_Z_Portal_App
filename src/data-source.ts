@@ -15,6 +15,11 @@ import { SavedVideo } from './modules/videos/entities/saved-video.entity.js';
 import { College } from './modules/colleges/entities/college.entity.js';
 import { CollegeSeat } from './modules/colleges/entities/college-seat.entity.js';
 import { ClosingRank } from './modules/colleges/entities/closing-rank.entity.js';
+import { University } from './modules/universities/entities/university.entity.js';
+import { MedicalCourse } from './modules/explore-courses/entities/medical-course.entity.js';
+import { CounsellingEvent } from './modules/counsellings/entities/counselling-event.entity.js';
+import { CounsellingAnnouncement } from './modules/counsellings/entities/counselling-announcement.entity.js';
+import { UserCounsellingNotificationPreference } from './modules/counsellings/entities/user-counselling-notification-preference.entity.js';
 import { SeatAllotment } from './modules/insights/entities/seat-allotment.entity.js';
 import { SeatMatrix } from './modules/insights/entities/seat-matrix.entity.js';
 import { ChoiceList } from './modules/choice-lists/entities/choice-list.entity.js';
@@ -43,6 +48,11 @@ export default new DataSource({
         College,
         CollegeSeat,
         ClosingRank,
+        University,
+        MedicalCourse,
+        CounsellingEvent,
+        CounsellingAnnouncement,
+        UserCounsellingNotificationPreference,
         SeatAllotment,
         SeatMatrix,
         ChoiceList,

@@ -23,6 +23,26 @@ export class CounsellingType {
     @Column({ type: 'varchar', length: 100, nullable: true })
     section!: string | null;
 
+    @Column({ type: 'varchar', length: 60, nullable: true })
+    @Index()
+    counsellingCategory!: string | null;
+
+    @Column({ type: 'varchar', length: 100, nullable: true })
+    @Index()
+    region!: string | null;
+
+    @Column({ type: 'varchar', length: 500, nullable: true })
+    iconUrl!: string | null;
+
+    @Column({ type: 'varchar', length: 500, nullable: true })
+    websiteUrl!: string | null;
+
+    @Column({ type: 'varchar', length: 500, nullable: true })
+    registrationUrl!: string | null;
+
+    @Column({ type: 'varchar', length: 500, nullable: true })
+    prospectusUrl!: string | null;
+
     @Column({ type: 'boolean', default: true })
     isActive!: boolean;
 

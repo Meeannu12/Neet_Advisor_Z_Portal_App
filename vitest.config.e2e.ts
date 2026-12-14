@@ -8,6 +8,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    pool: 'threads',
     maxWorkers: 2,
   },
 });

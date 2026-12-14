@@ -124,3 +124,40 @@ export function matchSessionIdsForYear(sessions: Session[], year: string): strin
     const suffix = `-${year.slice(-2)}`;
     return sessions.filter((s) => s.name.trim().endsWith(suffix)).map((s) => s.id);
 }
+
+const CATEGORY_ALIASES: Record<string, string> = {
+    GEN: 'GEN',
+    EWS: 'EWS',
+    OBC: 'OBC',
+    SC: 'SC',
+    ST: 'ST',
+    PWD: 'PWD',
+    'GEN-PWD': 'GEN-PwD',
+    'EWS-PWD': 'EWS-PwD',
+    'OBC-PWD': 'OBC-PwD',
+    'SC-PWD': 'SC-PwD',
+    'ST-PWD': 'ST-PwD',
+};
+
+/**
+ * Normalizes candidate category inputs (e.g. "gen-pwd" -> "GEN-PwD", "obc" -> "OBC").
+ */
+export function normalizeCandidateCategory(rawCategory?: string | null): string {
+    const trimmed = rawCategory?.trim();
+    if (!trimmed) {
+        return '';
+    }
+    const upper = trimmed.toUpperCase();
+    return CATEGORY_ALIASES[upper] ?? upper;
+}
+
+/**
+ * Normalizes rank type inputs ("STATE_RANK" / "SR" -> "STATE", otherwise "AIR").
+ */
+export function normalizeRankTypeInput(rawRankType?: string | null): 'AIR' | 'STATE' {
+    const upper = rawRankType?.trim().toUpperCase();
+    if (upper === 'STATE' || upper === 'STATE_RANK' || upper === 'SR') {
+        return 'STATE';
+    }
+    return 'AIR';
+}

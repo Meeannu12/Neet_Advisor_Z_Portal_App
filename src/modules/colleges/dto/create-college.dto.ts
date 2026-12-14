@@ -42,6 +42,16 @@ export class CreateCollegeDto {
     instituteType!: InstituteType;
 
     @IsOptional()
+    @IsString()
+    @MaxLength(60)
+    managementType?: string;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(100)
+    localDistinction?: string;
+
+    @IsOptional()
     @Type(() => Number)
     @IsInt()
     @Min(1800)
@@ -57,6 +67,11 @@ export class CreateCollegeDto {
     @IsString()
     @MaxLength(255)
     universityName?: string;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(60)
+    universityType?: string;
 
     @IsOptional()
     @IsString()
@@ -104,6 +119,23 @@ export class CreateCollegeSeatDto {
     @Type(() => Number)
     @IsInt()
     @Min(0)
+    hostelFeeMin?: number;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(0)
+    hostelFeeMax?: number;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(20)
+    hostelFeePeriod?: string;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(0)
     totalSeats?: number;
 
     @IsOptional()
@@ -143,6 +175,35 @@ export class CreateCollegeSeatDto {
     @IsString()
     @MaxLength(50)
     degreeType?: string;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(40)
+    degreeTerm?: string;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(1)
+    durationYears?: number;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(2000)
+    feeUpdatedFor?: number;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(2000)
+    bondUpdatedFor?: number;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(2000)
+    stipendUpdatedFor?: number;
 
     @IsOptional()
     @IsString()

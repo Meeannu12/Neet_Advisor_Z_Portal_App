@@ -18,6 +18,10 @@ import { CategoriesModule } from './modules/categories/categories.module.js';
 import { CounsellingTypesModule } from './modules/counselling-types/counselling-types.module.js';
 import { VideosModule } from './modules/videos/videos.module.js';
 import { CollegesModule } from './modules/colleges/colleges.module.js';
+import { InstitutesModule } from './modules/institutes/institutes.module.js';
+import { ExploreCoursesModule } from './modules/explore-courses/explore-courses.module.js';
+import { UniversitiesModule } from './modules/universities/universities.module.js';
+import { CounsellingsModule } from './modules/counsellings/counsellings.module.js';
 import { ChoiceListsModule } from './modules/choice-lists/choice-lists.module.js';
 import { InsightsModule } from './modules/insights/insights.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
@@ -55,6 +59,10 @@ import { AdminUiModule } from './modules/admin-ui/admin-ui.module.js';
     CounsellingTypesModule,
     VideosModule,
     CollegesModule,
+    InstitutesModule,
+    ExploreCoursesModule,
+    UniversitiesModule,
+    CounsellingsModule,
     ChoiceListsModule,
     InsightsModule,
     NotificationsModule,

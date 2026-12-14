@@ -65,6 +65,15 @@ export class CollegeSeat {
     hostelFeeDescription!: string | null;
 
     @Column({ type: 'int', nullable: true })
+    hostelFeeMin!: number | null;
+
+    @Column({ type: 'int', nullable: true })
+    hostelFeeMax!: number | null;
+
+    @Column({ type: 'varchar', length: 20, nullable: true })
+    hostelFeePeriod!: string | null;
+
+    @Column({ type: 'int', nullable: true })
     totalSeats!: number | null;
 
     @Column({ type: 'int', default: 0 })
@@ -87,6 +96,21 @@ export class CollegeSeat {
 
     @Column({ type: 'varchar', length: 50, nullable: true })
     degreeType!: string | null;
+
+    @Column({ type: 'varchar', length: 40, nullable: true })
+    degreeTerm!: string | null;
+
+    @Column({ type: 'int', nullable: true })
+    durationYears!: number | null;
+
+    @Column({ type: 'int', nullable: true })
+    feeUpdatedFor!: number | null;
+
+    @Column({ type: 'int', nullable: true })
+    bondUpdatedFor!: number | null;
+
+    @Column({ type: 'int', nullable: true })
+    stipendUpdatedFor!: number | null;
 
     @Column({ type: 'text', nullable: true })
     feeRemarks!: string | null;

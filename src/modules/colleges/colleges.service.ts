@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, SelectQueryBuilder } from 'typeorm';
 import { College } from './entities/college.entity.js';
 import { CollegeSeat } from './entities/college-seat.entity.js';
 import { ClosingRank } from './entities/closing-rank.entity.js';
+import { University } from '../universities/entities/university.entity.js';
 import { User } from '../users/entities/user.entity.js';
 import { CoursesService } from '../courses/courses.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
@@ -29,6 +30,10 @@ import {
     parseCollegeImportFile,
     ROUND_IMPORT_MAPPINGS,
 } from './utils/college-import-parser.util.js';
+import {
+    normalizeCandidateCategory,
+    normalizeRankTypeInput,
+} from './utils/counselling-normalizer.util.js';
 
 export interface CollegeImportResult {
     totalRows: number;
@@ -51,6 +56,9 @@ export class CollegesService {
         private readonly coursesService: CoursesService,
         private readonly sessionsService: SessionsService,
         private readonly counsellingTypesService: CounsellingTypesService,
+        @Optional()
+        @InjectRepository(University)
+        private readonly universityRepository?: Repository<University>,
     ) {}
 
     private generateSlug(name: string, state: string): string {
@@ -133,16 +141,70 @@ export class CollegesService {
         return qb;
     }
 
+    private generateUniversitySlug(name: string): string {
+        return name
+            .toLowerCase()
+            .trim()
+            .replace(/[^\w\s-]/g, '')
+            .replace(/[\s_-]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+    }
+
+    private async findOrCreateUniversity(
+        name?: string,
+        state?: string,
+        universityType?: string,
+    ): Promise<University | null> {
+        const trimmedName = name?.trim();
+        if (!trimmedName || !this.universityRepository) {
+            return null;
+        }
+
+        const slug = this.generateUniversitySlug(trimmedName);
+        const existing = await this.universityRepository.findOne({
+            where: [{ slug }, { name: trimmedName }],
+        });
+        if (existing) {
+            let dirty = false;
+            if (!existing.state && state?.trim()) {
+                existing.state = state.trim();
+                dirty = true;
+            }
+            if (!existing.universityType && universityType?.trim()) {
+                existing.universityType = universityType.trim();
+                dirty = true;
+            }
+            return dirty ? this.universityRepository.save(existing) : existing;
+        }
+
+        const created = this.universityRepository.create({
+            name: trimmedName,
+            slug,
+            state: state?.trim() || null,
+            universityType: universityType?.trim() || null,
+            isActive: true,
+        });
+        return this.universityRepository.save(created);
+    }
+
     async createCollege(dto: CreateCollegeDto): Promise<College> {
         const slug = this.generateSlug(dto.name, dto.state);
+        const university = await this.findOrCreateUniversity(
+            dto.universityName,
+            dto.state,
+            dto.universityType,
+        );
         const existing = await this.collegeRepository.findOne({ where: { slug } });
         if (existing) {
             existing.shortName = dto.shortName?.trim() ?? existing.shortName;
             existing.city = dto.city?.trim() ?? existing.city;
             existing.instituteType = dto.instituteType;
+            existing.managementType = dto.managementType?.trim() ?? existing.managementType;
+            existing.localDistinction = dto.localDistinction?.trim() ?? existing.localDistinction;
             existing.establishedYear = dto.establishedYear ?? existing.establishedYear;
             existing.bedsCount = dto.bedsCount ?? existing.bedsCount;
             existing.universityName = dto.universityName?.trim() ?? existing.universityName;
+            existing.universityId = university?.id ?? existing.universityId;
             existing.website = dto.website?.trim() ?? existing.website;
             return this.collegeRepository.save(existing);
         }
@@ -154,9 +216,12 @@ export class CollegesService {
             state: dto.state.trim(),
             city: dto.city?.trim() || null,
             instituteType: dto.instituteType,
+            managementType: dto.managementType?.trim() || null,
+            localDistinction: dto.localDistinction?.trim() || null,
             establishedYear: dto.establishedYear ?? null,
             bedsCount: dto.bedsCount ?? null,
             universityName: dto.universityName?.trim() || null,
+            universityId: university?.id ?? null,
             website: dto.website?.trim() || null,
             isActive: true,
         });
@@ -193,6 +258,9 @@ export class CollegesService {
             existing.hostelFee = dto.hostelFee ?? existing.hostelFee;
             existing.hostelFeeDescription =
                 dto.hostelFeeDescription?.trim() ?? existing.hostelFeeDescription;
+            existing.hostelFeeMin = dto.hostelFeeMin ?? existing.hostelFeeMin;
+            existing.hostelFeeMax = dto.hostelFeeMax ?? existing.hostelFeeMax;
+            existing.hostelFeePeriod = dto.hostelFeePeriod?.trim() ?? existing.hostelFeePeriod;
             existing.totalSeats = dto.totalSeats ?? existing.totalSeats;
             existing.bondYears = dto.bondYears ?? existing.bondYears;
             existing.bondPenalty = dto.bondPenalty ?? existing.bondPenalty;
@@ -201,6 +269,11 @@ export class CollegesService {
             existing.stipendYear3 = dto.stipendYear3 ?? existing.stipendYear3;
             existing.courseType = dto.courseType?.trim() ?? existing.courseType;
             existing.degreeType = dto.degreeType?.trim() ?? existing.degreeType;
+            existing.degreeTerm = dto.degreeTerm?.trim() ?? existing.degreeTerm;
+            existing.durationYears = dto.durationYears ?? existing.durationYears;
+            existing.feeUpdatedFor = dto.feeUpdatedFor ?? existing.feeUpdatedFor;
+            existing.bondUpdatedFor = dto.bondUpdatedFor ?? existing.bondUpdatedFor;
+            existing.stipendUpdatedFor = dto.stipendUpdatedFor ?? existing.stipendUpdatedFor;
             existing.feeRemarks = dto.feeRemarks?.trim() ?? existing.feeRemarks;
             existing.stipendRemarks = dto.stipendRemarks?.trim() ?? existing.stipendRemarks;
             existing.bondRemarks = dto.bondRemarks?.trim() ?? existing.bondRemarks;
@@ -219,6 +292,9 @@ export class CollegesService {
             annualTuitionFee: dto.annualTuitionFee,
             hostelFee: dto.hostelFee ?? null,
             hostelFeeDescription: dto.hostelFeeDescription?.trim() || null,
+            hostelFeeMin: dto.hostelFeeMin ?? null,
+            hostelFeeMax: dto.hostelFeeMax ?? null,
+            hostelFeePeriod: dto.hostelFeePeriod?.trim() || null,
             totalSeats: dto.totalSeats ?? null,
             bondYears: dto.bondYears ?? 0,
             bondPenalty: dto.bondPenalty ?? null,
@@ -227,6 +303,11 @@ export class CollegesService {
             stipendYear3: dto.stipendYear3 ?? null,
             courseType: dto.courseType?.trim() || null,
             degreeType: dto.degreeType?.trim() || null,
+            degreeTerm: dto.degreeTerm?.trim() || null,
+            durationYears: dto.durationYears ?? null,
+            feeUpdatedFor: dto.feeUpdatedFor ?? null,
+            bondUpdatedFor: dto.bondUpdatedFor ?? null,
+            stipendUpdatedFor: dto.stipendUpdatedFor ?? null,
             feeRemarks: dto.feeRemarks?.trim() || null,
             stipendRemarks: dto.stipendRemarks?.trim() || null,
             bondRemarks: dto.bondRemarks?.trim() || null,
@@ -603,7 +684,7 @@ export class CollegesService {
         }
 
         const session = d.session?.trim();
-        const category = d.candidatecategory?.trim().toUpperCase();
+        const category = normalizeCandidateCategory(d.candidatecategory);
         if (!session || !category || !validCategories.has(category)) {
             return {
                 cutoffs: [],
@@ -734,9 +815,12 @@ export class CollegesService {
                     state: d.state,
                     city: d.city || undefined,
                     instituteType: instituteType as InstituteType,
+                    managementType: d.managementtype || undefined,
+                    localDistinction: d.localdistinction || undefined,
                     establishedYear: d.establishedyear ? Number(d.establishedyear) : undefined,
                     bedsCount: d.bedscount ? Number(d.bedscount) : undefined,
                     universityName: d.universityname || undefined,
+                    universityType: d.universitytype || undefined,
                     website: d.website || undefined,
                 });
 
@@ -748,6 +832,9 @@ export class CollegesService {
                     annualTuitionFee,
                     hostelFee: d.hostelfee ? Number(d.hostelfee) : undefined,
                     hostelFeeDescription: d.hostelfeedescription || undefined,
+                    hostelFeeMin: d.hostelfeemin ? Number(d.hostelfeemin) : undefined,
+                    hostelFeeMax: d.hostelfeemax ? Number(d.hostelfeemax) : undefined,
+                    hostelFeePeriod: d.hostelfeeperiod || undefined,
                     totalSeats: d.totalseats ? Number(d.totalseats) : undefined,
                     bondYears: d.bondyears ? Number(d.bondyears) : 0,
                     bondPenalty: d.bondpenalty || undefined,
@@ -756,6 +843,11 @@ export class CollegesService {
                     stipendYear3: d.stipendyear3 ? Number(d.stipendyear3) : undefined,
                     courseType: d.coursetype || undefined,
                     degreeType: d.degreetype || undefined,
+                    degreeTerm: d.degreeterm || undefined,
+                    durationYears: d.durationyears ? Number(d.durationyears) : undefined,
+                    feeUpdatedFor: d.feeupdatedfor ? Number(d.feeupdatedfor) : undefined,
+                    bondUpdatedFor: d.bondupdatedfor ? Number(d.bondupdatedfor) : undefined,
+                    stipendUpdatedFor: d.stipendupdatedfor ? Number(d.stipendupdatedfor) : undefined,
                     feeRemarks: d.feeremarks || undefined,
                     stipendRemarks: d.stipendremarks || undefined,
                     bondRemarks: d.bondremarks || undefined,
@@ -764,10 +856,7 @@ export class CollegesService {
                     isOpenState: d.isopenstate?.toLowerCase() === 'true',
                 });
 
-                const rowRankType =
-                    d.ranktype?.trim().toUpperCase() === RankType.STATE
-                        ? RankType.STATE
-                        : RankType.AIR;
+                const rowRankType = normalizeRankTypeInput(d.ranktype);
 
                 for (const cutoff of cutoffs) {
                     await this.upsertClosingRank(seat.id, {

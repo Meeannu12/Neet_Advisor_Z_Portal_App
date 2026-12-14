@@ -62,6 +62,13 @@ The **NEET Advisor Portal API** provides identity verification, multi-device ses
   - Admin CSV/XLSX bulk upload (`POST /api/v1/insights/import`, auto-detected or `?type=allotments|seat-matrix`) backed by [`insights-allotments-dummy-data.csv`](./insights-allotments-dummy-data.csv) and [`insights-seat-matrix-dummy-data.csv`](./insights-seat-matrix-dummy-data.csv).
   - See full contract in [`docs/insights-api.md`](./docs/insights-api.md).
 
+- 🧭 **Explore Directories & Counselling Home (`/institutes`, `/explore/courses`, `/universities`, `/counsellings`)**
+  - **Institutes Explorer (`/api/v1/institutes`)**: Institute-deduplicated directory with multi-select filters, sort modes (`fee_asc`/`fee_desc`/`beds_desc`), profile overview & previews, course-grouped closing ranks (`AIR` & `STATE_RANK`), and detailed fee/hostel/stipend/bond/deductions sheets (`updatedFor`).
+  - **Courses Directory (`/api/v1/explore/courses`)**: Flat searchable specialty catalog (`clinicalType[]`, `degreeType[]`, `degreeTerm[]`) mounted cleanly without breaking Admin `UG/PG` `/api/v1/courses`.
+  - **Universities Explorer (`/api/v1/universities`)**: Searchable university catalog, filter options, profile metadata, and associated institutes reusing the `/institutes` summary contract.
+  - **Counsellings Directory & Home (`/api/v1/counsellings`)**: Reuses stable `CounsellingType` IDs for directory filters, official links, compact previews, quotas, timeline/events, announcements, and per-user notification toggles.
+  - See full contract in [`docs/explore-api.md`](./docs/explore-api.md).
+
 - 📋 **Personalized Choice Lists, Counselling Preferences & Cross-Device Sync**
   - Persists user choice lists (`choice_lists` + ordered `choice_list_items`), filter presets (`choice_list_filter_presets`), item issue reports (`choice_item_error_reports`), and user counselling preferences (`user_counselling_preferences`) in PostgreSQL keyed by `userId`.
   - Explicit transactional save/sync (`PUT /api/v1/choice-lists/:id/save` and `PATCH /api/v1/choice-lists/:id`) with optimistic `version` conflict protection (`409 Conflict` on stale multi-device writes).
@@ -112,6 +119,7 @@ The **NEET Advisor Portal API** provides identity verification, multi-device ses
 docs/
 ├── choice-list-architecture.md        # Choice list & cross-device sync architecture spec
 ├── colleges-and-choice-lists-api.md   # Complete Colleges, Cutoffs & Choice Lists API guide
+├── explore-api.md                     # Explore (Institutes, Courses, Universities, Counsellings) API guide
 └── insights-api.md                    # Complete Counseling Insights & Analytics API guide
 colleges-dummy-data.csv                # Sample CSV for POST /api/v1/colleges/import
 insights-allotments-dummy-data.csv     # Sample CSV for POST /api/v1/insights/import?type=allotments
@@ -120,7 +128,7 @@ insights-seat-matrix-dummy-data.csv    # Sample CSV for POST /api/v1/insights/im
 src/
 ├── app.controller.ts                  # Root healthcheck controller (/api/v1)
 ├── app.module.ts                      # Application root module (middleware, global interceptor & filter)
-├── data-source.ts                     # TypeORM CLI DataSource configuration (22 entities)
+├── data-source.ts                     # TypeORM CLI DataSource configuration (27 entities)
 ├── main.ts                            # Bootstrap entry point (/api/v1 prefix, CORS, ValidationPipe, LogLevel)
 ├── common/
 │   ├── constants/                     # Role constants (ADMIN, USER)
@@ -132,7 +140,7 @@ src/
 │   ├── middleware/                    # Request correlation ID & timing middleware (RequestContextMiddleware)
 │   └── utils/                         # Shared lookup validation & creation helpers
 ├── database/
-│   └── migrations/                    # 16 PostgreSQL schema, seed & index migrations
+│   └── migrations/                    # 17 PostgreSQL schema, seed & index migrations
 ├── mail/
 │   ├── mail.module.ts                 # Nodemailer module configuration
 │   └── mail.service.ts                # Email dispatch to managers
@@ -169,7 +177,9 @@ src/
     │   ├── counselling-types.controller.ts
     │   ├── counselling-types.module.ts
     │   └── counselling-types.service.ts
-    ├── courses/                       # Courses management (Admin GET/POST, batch resolution)
+    ├── counsellings/                  # Explore counsellings home, quotas, timeline/events, announcements & notif prefs
+    ├── courses/                       # Admin courses management (UG/PG tracks)
+    ├── explore-courses/               # Explore medical courses directory (/api/v1/explore/courses)
     ├── insights/                      # Counseling insights reports, facets, detail view & bulk import
     │   ├── dto/                       # QueryInsightsDto, QueryInsightsFiltersDto, QueryInsightsDetailDto
     │   ├── entities/                  # SeatAllotment, SeatMatrix
@@ -178,6 +188,7 @@ src/
     │   ├── insights.controller.ts
     │   ├── insights.module.ts
     │   └── insights.service.ts
+    ├── institutes/                    # Explore institutes directory, closing-rank matrix & fee detail sheets
     ├── languages/                     # Video languages (Admin GET/POST)
     ├── notifications/                 # Notifications, external app webhook, SSE stream & read tracking
     │   ├── constants/                 # NotificationSource & NotificationType constants
@@ -189,6 +200,7 @@ src/
     │   └── notifications.service.ts
     ├── sessions/                      # Counseling sessions (Admin GET/POST)
     ├── storage/                       # Cloudflare R2 S3 storage client & AWS SigV4 presigner
+    ├── universities/                  # Explore universities directory, filters & associated institutes
     ├── user-devices/                  # Device tracking & multi-device limit enforcement
     ├── users/                         # User profiles & bulk Excel/CSV ingestion
     └── videos/                        # Video catalog, sectioned feeds, saved videos, filters & R2 presigning
@@ -547,7 +559,7 @@ Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-dat
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run unit tests with Vitest (24 test suites, 73 tests)
+# Run unit tests with Vitest (28 test suites, 83 tests)
 npm test
 
 # Run tests in watch mode
@@ -572,6 +584,7 @@ npm run format
 ## 📚 Documentation
 
 - [`docs/colleges-and-choice-lists-api.md`](./docs/colleges-and-choice-lists-api.md) — Colleges, Cutoffs, Counselling Preferences, and Choice Lists API reference
+- [`docs/explore-api.md`](./docs/explore-api.md) — Explore (Institutes, Courses, Universities, Counsellings) API reference
 - [`docs/insights-api.md`](./docs/insights-api.md) — Counseling Insights reports, facet filters, detail endpoints, and bulk import specification
 - [`docs/choice-list-architecture.md`](./docs/choice-list-architecture.md) — Choice list persistence and cross-device sync design
 
