@@ -22,6 +22,7 @@ import { InstitutesModule } from './modules/institutes/institutes.module.js';
 import { ExploreCoursesModule } from './modules/explore-courses/explore-courses.module.js';
 import { UniversitiesModule } from './modules/universities/universities.module.js';
 import { CounsellingsModule } from './modules/counsellings/counsellings.module.js';
+import { ToolsModule } from './modules/tools/tools.module.js';
 import { ChoiceListsModule } from './modules/choice-lists/choice-lists.module.js';
 import { InsightsModule } from './modules/insights/insights.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
@@ -63,6 +64,7 @@ import { AdminUiModule } from './modules/admin-ui/admin-ui.module.js';
     ExploreCoursesModule,
     UniversitiesModule,
     CounsellingsModule,
+    ToolsModule,
     ChoiceListsModule,
     InsightsModule,
     NotificationsModule,

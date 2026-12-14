@@ -1,0 +1,7 @@
+counsellingType,session,round,course,candidateKey,aiRank,stateRank,quotaName,categoryName,instituteName,state,instituteType,programName,courseType,degreeType,admitted,admissionStatus,joinedStatus,isUnallottedMeritCandidate,isPublished
+All India Quota,2026,1,PG,cand_001,1,,AIQ,GEN,"ABVIMS (Dr RML Hosp), Delhi",Delhi,GOVT,MD General Medicine,Clinical,Degree,false,Not Admitted,Not joined,false,true
+All India Quota,2026,2,PG,cand_001,1,,AIQ,GEN,"ABVIMS (Dr RML Hosp), Delhi",Delhi,GOVT,MD General Medicine,Clinical,Degree,true,Admitted,Joined,false,true
+Delhi State Quota,2026,1,PG,cand_001,1,1,Delhi Quota,GEN,"Maulana Azad Medical College, Delhi",Delhi,GOVT,MD General Medicine,Clinical,Degree,false,Not Admitted,Not joined,false,true
+All India Quota,2026,1,PG,cand_002,15799,,AIQ,GEN,"Rangaraya Medical College, Kakinada",Andhra Pradesh,GOVT,MD Anaesthesiology,Clinical,Degree,true,Admitted,Joined,false,true
+All India Quota,2025,1,PG,cand_003,42,,AIQ,GEN,All India Institute of Medical Sciences New Delhi,Delhi,AIIMS,MD General Medicine,Clinical,Degree,true,Admitted,Joined,false,true
+All India Quota,2025,2,PG,cand_004,18500,,AIQ,OBC,"Kasturba Medical College, Manipal",Karnataka,DEEMED,MD General Medicine,Clinical,Degree,false,Not Admitted,Not joined,false,true

@@ -1,0 +1,5 @@
+session,course,state,instituteName,instituteShortName,instituteType,programName,courseType,degreeType,fromSeats,toSeats,remarks,isPublished
+2026,PG,Karnataka,"AJ Institute of Medical Sciences & Research Centre, Mangalore","AJIMS, Mangalore",PRIVATE,MD Emergency Medicine,Clinical,MD,3,6,Increase in Seats in 2026 session,true
+2026,PG,Andhra Pradesh,"Rangaraya Medical College, Kakinada",RMC Kakinada,GOVT,MD Anaesthesiology,Clinical,Degree,10,14,New PG seats approved by NMC,true
+2025,PG,Maharashtra,Seth GS Medical College and KEM Hospital,KEM Mumbai,GOVT,MD General Medicine,Clinical,MD,14,18,Approved intake revision,true
+2026,UG,Delhi,All India Institute of Medical Sciences New Delhi,AIIMS Delhi,AIIMS,MBBS,Clinical,Degree,107,125,Seat expansion in 2026 session,true

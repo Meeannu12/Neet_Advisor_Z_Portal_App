@@ -69,6 +69,13 @@ The **NEET Advisor Portal API** provides identity verification, multi-device ses
   - **Counsellings Directory & Home (`/api/v1/counsellings`)**: Reuses stable `CounsellingType` IDs for directory filters, official links, compact previews, quotas, timeline/events, announcements, and per-user notification toggles.
   - See full contract in [`docs/explore-api.md`](./docs/explore-api.md).
 
+- 🧰 **Explore Tools Suite (`/allotment-mapping`, `/rank-scan`, `/seat-increases`, `/merit-lists`)**
+  - **Allotment Mapping (`/api/v1/allotment-mapping`)**: Counselling/session/round options, merit-list availability state, candidate allotment rows with cross-counselling `mappings[]`, rank/status filters, and saved filter presets.
+  - **Rank Scan (`/api/v1/rank-scan`)**: Multi-filter rank explorer (`aiRank`, `stateRank`, `round`, admission/joined statuses, institute/course filters) and saved presets.
+  - **Seat Increases (`/api/v1/seat-increases`)**: Session-scoped seat addition tracker (`fromSeats`, `toSeats`, `increase`, `totalSeatIncrease`) and saved presets.
+  - **Merit Lists (`/api/v1/merit-lists`)**: Cascading `listType` → `counselling` → `session` → `round` discovery, `categoryMatch=any|all`, marks/rank filtering, and deterministic sorting.
+  - Admin CSV/XLSX bulk upload endpoints with sample files (`tools-allotments-dummy-data.csv`, `tools-seat-increases-dummy-data.csv`, `tools-merit-list-dummy-data.csv`). See [`docs/tools-api.md`](./docs/tools-api.md).
+
 - 📋 **Personalized Choice Lists, Counselling Preferences & Cross-Device Sync**
   - Persists user choice lists (`choice_lists` + ordered `choice_list_items`), filter presets (`choice_list_filter_presets`), item issue reports (`choice_item_error_reports`), and user counselling preferences (`user_counselling_preferences`) in PostgreSQL keyed by `userId`.
   - Explicit transactional save/sync (`PUT /api/v1/choice-lists/:id/save` and `PATCH /api/v1/choice-lists/:id`) with optimistic `version` conflict protection (`409 Conflict` on stale multi-device writes).
@@ -120,15 +127,19 @@ docs/
 ├── choice-list-architecture.md        # Choice list & cross-device sync architecture spec
 ├── colleges-and-choice-lists-api.md   # Complete Colleges, Cutoffs & Choice Lists API guide
 ├── explore-api.md                     # Explore (Institutes, Courses, Universities, Counsellings) API guide
-└── insights-api.md                    # Complete Counseling Insights & Analytics API guide
+├── insights-api.md                    # Complete Counseling Insights & Analytics API guide
+└── tools-api.md                       # Explore Tools (Allotment Mapping, Rank Scan, Seat Increases, Merit Lists) guide
 colleges-dummy-data.csv                # Sample CSV for POST /api/v1/colleges/import
 insights-allotments-dummy-data.csv     # Sample CSV for POST /api/v1/insights/import?type=allotments
 insights-seat-matrix-dummy-data.csv    # Sample CSV for POST /api/v1/insights/import?type=seat-matrix
+tools-allotments-dummy-data.csv        # Sample CSV for POST /api/v1/allotment-mapping/import
+tools-seat-increases-dummy-data.csv    # Sample CSV for POST /api/v1/seat-increases/import
+tools-merit-list-dummy-data.csv        # Sample CSV for POST /api/v1/merit-lists/import
 
 src/
 ├── app.controller.ts                  # Root healthcheck controller (/api/v1)
 ├── app.module.ts                      # Application root module (middleware, global interceptor & filter)
-├── data-source.ts                     # TypeORM CLI DataSource configuration (27 entities)
+├── data-source.ts                     # TypeORM CLI DataSource configuration (31 entities)
 ├── main.ts                            # Bootstrap entry point (/api/v1 prefix, CORS, ValidationPipe, LogLevel)
 ├── common/
 │   ├── constants/                     # Role constants (ADMIN, USER)
@@ -140,7 +151,7 @@ src/
 │   ├── middleware/                    # Request correlation ID & timing middleware (RequestContextMiddleware)
 │   └── utils/                         # Shared lookup validation & creation helpers
 ├── database/
-│   └── migrations/                    # 17 PostgreSQL schema, seed & index migrations
+│   └── migrations/                    # 18 PostgreSQL schema, seed & index migrations
 ├── mail/
 │   ├── mail.module.ts                 # Nodemailer module configuration
 │   └── mail.service.ts                # Email dispatch to managers
@@ -200,6 +211,7 @@ src/
     │   └── notifications.service.ts
     ├── sessions/                      # Counseling sessions (Admin GET/POST)
     ├── storage/                       # Cloudflare R2 S3 storage client & AWS SigV4 presigner
+    ├── tools/                         # Allotment Mapping, Rank Scan, Seat Increases & Merit Lists APIs
     ├── universities/                  # Explore universities directory, filters & associated institutes
     ├── user-devices/                  # Device tracking & multi-device limit enforcement
     ├── users/                         # User profiles & bulk Excel/CSV ingestion
@@ -559,7 +571,7 @@ Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-dat
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run unit tests with Vitest (28 test suites, 83 tests)
+# Run unit tests with Vitest (29 test suites, 87 tests)
 npm test
 
 # Run tests in watch mode
@@ -586,6 +598,7 @@ npm run format
 - [`docs/colleges-and-choice-lists-api.md`](./docs/colleges-and-choice-lists-api.md) — Colleges, Cutoffs, Counselling Preferences, and Choice Lists API reference
 - [`docs/explore-api.md`](./docs/explore-api.md) — Explore (Institutes, Courses, Universities, Counsellings) API reference
 - [`docs/insights-api.md`](./docs/insights-api.md) — Counseling Insights reports, facet filters, detail endpoints, and bulk import specification
+- [`docs/tools-api.md`](./docs/tools-api.md) — Explore Tools (Allotment Mapping, Rank Scan, Seat Increases, Merit Lists) API reference
 - [`docs/choice-list-architecture.md`](./docs/choice-list-architecture.md) — Choice list persistence and cross-device sync design
 
 ---

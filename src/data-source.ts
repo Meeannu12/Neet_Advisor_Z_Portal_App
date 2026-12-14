@@ -20,6 +20,10 @@ import { MedicalCourse } from './modules/explore-courses/entities/medical-course
 import { CounsellingEvent } from './modules/counsellings/entities/counselling-event.entity.js';
 import { CounsellingAnnouncement } from './modules/counsellings/entities/counselling-announcement.entity.js';
 import { UserCounsellingNotificationPreference } from './modules/counsellings/entities/user-counselling-notification-preference.entity.js';
+import { CandidateAllotment } from './modules/tools/entities/candidate-allotment.entity.js';
+import { SeatIncrease } from './modules/tools/entities/seat-increase.entity.js';
+import { MeritListEntry } from './modules/tools/entities/merit-list-entry.entity.js';
+import { ToolSavedFilter } from './modules/tools/entities/tool-saved-filter.entity.js';
 import { SeatAllotment } from './modules/insights/entities/seat-allotment.entity.js';
 import { SeatMatrix } from './modules/insights/entities/seat-matrix.entity.js';
 import { ChoiceList } from './modules/choice-lists/entities/choice-list.entity.js';
@@ -53,6 +57,10 @@ export default new DataSource({
         CounsellingEvent,
         CounsellingAnnouncement,
         UserCounsellingNotificationPreference,
+        CandidateAllotment,
+        SeatIncrease,
+        MeritListEntry,
+        ToolSavedFilter,
         SeatAllotment,
         SeatMatrix,
         ChoiceList,
