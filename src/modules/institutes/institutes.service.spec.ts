@@ -250,4 +250,127 @@ describe('InstitutesService', () => {
             service.findInstituteFeeRecordDetail(sampleCollege.id, 'missing-id', 'user-1', 'user'),
         ).rejects.toThrow(NotFoundException);
     });
+
+    it('returns complete State Quota + AIQ filter catalogs and accepts returned IDs unchanged', async () => {
+        const collegeWithStateQuota = {
+            ...sampleCollege,
+            seats: [
+                ...sampleCollege.seats,
+                {
+                    id: '33333333-3333-4333-8333-333333333333',
+                    programName: 'MD Anaesthesiology',
+                    quotaName: 'AP Govt Quota',
+                    annualTuitionFee: 30000,
+                    hostelFee: null,
+                    hostelFeeMin: null,
+                    hostelFeeMax: null,
+                    hostelFeePeriod: null,
+                    hostelFeeDescription: null,
+                    bondYears: 1,
+                    bondPenalty: '500000',
+                    stipendAmount: 63864,
+                    stipendYear2: null,
+                    stipendYear3: null,
+                    courseType: 'CLINICAL',
+                    degreeType: 'Degree',
+                    durationYears: 3,
+                    feeUpdatedFor: 2026,
+                    bondUpdatedFor: 2026,
+                    stipendUpdatedFor: 2026,
+                    deductionDetails: null,
+                    isActive: true,
+                    course: { id: 'course-pg', name: 'PG' },
+                    counsellingTypeId: 'ct-state',
+                    counsellingType: { id: 'ct-state', name: 'State Quota', slug: 'state-quota' },
+                    closingRanks: [
+                        {
+                            session: { id: 's-2024', name: '2024' },
+                            round: 'ROUND_1',
+                            candidateCategory: 'GEN',
+                            rankType: RankType.STATE,
+                            closingRank: 15799,
+                            displayCount: 4,
+                        },
+                    ],
+                },
+                {
+                    id: '33333333-3333-4333-8333-333333333334',
+                    programName: 'MD Fee Only Quota',
+                    quotaName: 'Management Quota',
+                    annualTuitionFee: 1200000,
+                    hostelFee: null,
+                    hostelFeeMin: null,
+                    hostelFeeMax: null,
+                    hostelFeePeriod: null,
+                    hostelFeeDescription: null,
+                    bondYears: 0,
+                    bondPenalty: '0',
+                    stipendAmount: null,
+                    stipendYear2: null,
+                    stipendYear3: null,
+                    courseType: 'CLINICAL',
+                    degreeType: 'Degree',
+                    durationYears: 3,
+                    feeUpdatedFor: 2026,
+                    bondUpdatedFor: 2026,
+                    stipendUpdatedFor: 2026,
+                    deductionDetails: null,
+                    isActive: true,
+                    course: { id: 'course-pg', name: 'PG' },
+                    counsellingTypeId: 'ct-mgmt',
+                    counsellingType: { id: 'ct-mgmt', name: 'Management / NRI', slug: 'management-nri' },
+                    closingRanks: [],
+                },
+            ],
+        };
+        collegeRepoMock.findOne.mockResolvedValue(collegeWithStateQuota);
+
+        const rankCatalogRes = await service.findInstituteClosingRanks(
+            sampleCollege.id,
+            {},
+            'user-1',
+            'user',
+        );
+        expect(rankCatalogRes.filters.counsellings).toEqual([
+            { id: 'ct-aiq', name: 'All India Counseling - PG Medical' },
+            { id: 'ct-state', name: 'State Quota' },
+        ]);
+        expect(rankCatalogRes.filters.quotas).toEqual([
+            { id: 'quota_aiq', name: 'AIQ' },
+            { id: 'quota_ap_govt_quota', name: 'AP Govt Quota' },
+        ]);
+
+        const filteredRanks = await service.findInstituteClosingRanks(
+            sampleCollege.id,
+            {
+                counsellingId: rankCatalogRes.filters.counsellings[1].id,
+                quotaId: rankCatalogRes.filters.quotas[1].id,
+                categoryId: rankCatalogRes.filters.categories[0].id,
+            },
+            'user-1',
+            'user',
+        );
+        expect(filteredRanks.total).toBe(1);
+        expect(filteredRanks.data[0].rankTypes[0].type).toBe('STATE_RANK');
+
+        const feeCatalogRes = await service.findInstituteFeeDetails(
+            sampleCollege.id,
+            {},
+            'user-1',
+            'user',
+        );
+        expect(feeCatalogRes.filters.counsellings.map((c) => c.name)).toEqual([
+            'All India Counseling - PG Medical',
+            'Management / NRI',
+            'State Quota',
+        ]);
+        const filteredFees = await service.findInstituteFeeDetails(
+            sampleCollege.id,
+            { counsellingId: 'ct-state', quotaId: 'quota_ap_govt_quota' },
+            'user-1',
+            'user',
+        );
+        expect(filteredFees.total).toBe(1);
+        expect(filteredFees.data[0].session).toBe(2026);
+    });
 });

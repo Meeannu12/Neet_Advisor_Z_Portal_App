@@ -473,23 +473,53 @@ export class InstitutesService {
         };
     }
 
-    private extractRankFiltersCatalog(seats: CollegeSeat[]) {
+    private matchesCounsellingFilter(seat: CollegeSeat, counsellingId?: string): boolean {
+        const filter = counsellingId?.trim().toLowerCase();
+        if (!filter) {
+            return true;
+        }
+        return (
+            seat.counsellingTypeId?.toLowerCase() === filter ||
+            seat.counsellingType?.slug?.toLowerCase() === filter
+        );
+    }
+
+    private extractInstituteFiltersCatalog(
+        seats: CollegeSeat[],
+        options: { requireClosingRanks: boolean },
+    ) {
         const counsellingMap = new Map<string, OptionDto>();
         const quotaMap = new Map<string, OptionDto>();
         const categoryMap = new Map<string, OptionDto>();
         const sessionSet = new Set<number>();
 
         for (const seat of seats) {
-            if (seat.counsellingType) {
-                counsellingMap.set(seat.counsellingType.id, {
-                    id: seat.counsellingType.id,
-                    name: seat.counsellingType.name,
-                });
+            const hasClosingRanks = (seat.closingRanks?.length ?? 0) > 0;
+            if (!options.requireClosingRanks || hasClosingRanks) {
+                if (seat.counsellingType) {
+                    counsellingMap.set(seat.counsellingType.id, {
+                        id: seat.counsellingType.id,
+                        name: seat.counsellingType.name,
+                    });
+                }
+                if (seat.quotaName) {
+                    const quotaId = toStableId('quota', seat.quotaName);
+                    quotaMap.set(quotaId, { id: quotaId, name: seat.quotaName });
+                }
             }
-            if (seat.quotaName) {
-                const quotaId = toStableId('quota', seat.quotaName);
-                quotaMap.set(quotaId, { id: quotaId, name: seat.quotaName });
+
+            if (!options.requireClosingRanks) {
+                if (seat.feeUpdatedFor && seat.feeUpdatedFor >= 2000) {
+                    sessionSet.add(seat.feeUpdatedFor);
+                }
+                if (seat.bondUpdatedFor && seat.bondUpdatedFor >= 2000) {
+                    sessionSet.add(seat.bondUpdatedFor);
+                }
+                if (seat.stipendUpdatedFor && seat.stipendUpdatedFor >= 2000) {
+                    sessionSet.add(seat.stipendUpdatedFor);
+                }
             }
+
             for (const cr of seat.closingRanks ?? []) {
                 if (cr.candidateCategory) {
                     categoryMap.set(cr.candidateCategory.toLowerCase(), {
@@ -530,7 +560,9 @@ export class InstitutesService {
         const scopedCourse = await this.resolveScopedCourse(undefined, userId, userRole);
         const { seats } = await this.loadActiveInstituteById(instituteId, scopedCourse);
 
-        const filters = this.extractRankFiltersCatalog(seats);
+        const filters = this.extractInstituteFiltersCatalog(seats, {
+            requireClosingRanks: true,
+        });
         const searchTerm = query.search?.trim().toLowerCase();
         const quotaFilter = query.quotaId?.trim().toLowerCase();
         const categoryFilter = query.categoryId?.trim()
@@ -560,7 +592,7 @@ export class InstitutesService {
             if (searchTerm && !seat.programName.toLowerCase().includes(searchTerm)) {
                 continue;
             }
-            if (query.counsellingId && seat.counsellingTypeId !== query.counsellingId) {
+            if (!this.matchesCounsellingFilter(seat, query.counsellingId)) {
                 continue;
             }
             if (quotaFilter) {
@@ -747,20 +779,22 @@ export class InstitutesService {
         const scopedCourse = await this.resolveScopedCourse(undefined, userId, userRole);
         const { seats } = await this.loadActiveInstituteById(instituteId, scopedCourse);
 
-        const rankCatalog = this.extractRankFiltersCatalog(seats);
-        const sessionYears = new Set<number>(rankCatalog.sessions);
-        for (const s of seats) {
-            if (s.feeUpdatedFor) sessionYears.add(s.feeUpdatedFor);
-            if (s.bondUpdatedFor) sessionYears.add(s.bondUpdatedFor);
-            if (s.stipendUpdatedFor) sessionYears.add(s.stipendUpdatedFor);
-        }
-        const sortedSessions = Array.from(sessionYears).sort((a, b) => a - b);
+        const feeCatalog = this.extractInstituteFiltersCatalog(seats, {
+            requireClosingRanks: false,
+        });
+        const sortedSessions = feeCatalog.sessions;
         const latestSession =
             sortedSessions.length > 0
                 ? sortedSessions[sortedSessions.length - 1]
                 : new Date().getFullYear();
 
-        const targetSession = query.session?.trim() ? Number(query.session.trim()) : undefined;
+        const rawSession = query.session?.trim().toLowerCase();
+        const targetSession =
+            rawSession === 'all'
+                ? undefined
+                : rawSession
+                  ? Number(rawSession)
+                  : latestSession;
         const searchTerm = query.search?.trim().toLowerCase();
         const quotaFilter = query.quotaId?.trim().toLowerCase();
         const classificationFilter =
@@ -772,7 +806,7 @@ export class InstitutesService {
             if (searchTerm && !seat.programName.toLowerCase().includes(searchTerm)) {
                 return false;
             }
-            if (query.counsellingId && seat.counsellingTypeId !== query.counsellingId) {
+            if (!this.matchesCounsellingFilter(seat, query.counsellingId)) {
                 return false;
             }
             if (quotaFilter) {
@@ -806,9 +840,9 @@ export class InstitutesService {
         return {
             filters: {
                 sessions: sortedSessions,
-                counsellings: rankCatalog.counsellings,
-                quotas: rankCatalog.quotas,
-                courseClassifications: rankCatalog.courseClassifications,
+                counsellings: feeCatalog.counsellings,
+                quotas: feeCatalog.quotas,
+                courseClassifications: feeCatalog.courseClassifications,
             },
             data: pageItems.map((seat) => {
                 const seatSession = targetSession || this.resolveSeatSessionYear(seat, latestSession);

@@ -183,6 +183,8 @@ Query parameters:
 
 Response rows are grouped by course; each rank cell is keyed by session and round. Missing data is `null`, which the UI renders as `-`. Preserve a count/seat count when supplied by source data (the screen renders `rank (count)`). AIR and State Rank are separate rank types and should not be collapsed into one number.
 
+Always return the complete valid `filters.counsellings`, `filters.quotas`, and `filters.categories` catalogs for the institute, including stable `id` and display `name` values. The client builds these selectors from the response and sends the selected IDs as `counsellingId`, `quotaId`, and `categoryId`. Include `State Quota` when it has valid closing-rank records; do not return only `AIQ` if state-quota records are available. The IDs returned in these catalogs must be accepted unchanged by this endpoint.
+
 ```json
 {
   "filters": {
@@ -216,6 +218,8 @@ Each rank value uses `rank: null` for no reported cutoff. `count` is nullable. C
 ### `GET /api/v1/institutes/:instituteId/fee-details`
 
 Query parameters: `page`, `limit`, `search`, `session` (`2024|2025|2026`), `counsellingId`, `quotaId`, and `courseClassification` (same enum as ranks). Return one row per course + session + counselling + quota fee record. Default session should be the latest available session for the institute.
+
+Return the complete valid `filters.counsellings` and `filters.quotas` catalogs with stable IDs and display names. The client uses those options in its selectors and sends selected IDs unchanged as `counsellingId` and `quotaId`. Include `State Quota` when it has fee records for the institute.
 
 ```json
 {
