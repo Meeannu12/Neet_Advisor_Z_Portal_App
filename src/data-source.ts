@@ -24,6 +24,8 @@ import { CandidateAllotment } from './modules/tools/entities/candidate-allotment
 import { SeatIncrease } from './modules/tools/entities/seat-increase.entity.js';
 import { MeritListEntry } from './modules/tools/entities/merit-list-entry.entity.js';
 import { ToolSavedFilter } from './modules/tools/entities/tool-saved-filter.entity.js';
+import { ResourceSet } from './modules/resources/entities/resource-set.entity.js';
+import { ResourceEntry } from './modules/resources/entities/resource-entry.entity.js';
 import { SeatAllotment } from './modules/insights/entities/seat-allotment.entity.js';
 import { SeatMatrix } from './modules/insights/entities/seat-matrix.entity.js';
 import { ChoiceList } from './modules/choice-lists/entities/choice-list.entity.js';
@@ -61,6 +63,8 @@ export default new DataSource({
         SeatIncrease,
         MeritListEntry,
         ToolSavedFilter,
+        ResourceSet,
+        ResourceEntry,
         SeatAllotment,
         SeatMatrix,
         ChoiceList,
