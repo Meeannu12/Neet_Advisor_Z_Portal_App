@@ -1,6 +1,6 @@
-# Explore — Backend Handoff & Implementation Spec
+# Explore — Backend Handoff
 
-This document specifies backend data and API behavior for **Explore → Institutes**, **Explore → Courses**, **Explore → Universities**, and **Explore → Counsellings** in this NestJS project (`docs/explore-api.md` contains the concise endpoint quick reference). All routes are implemented under `/api/v1`.
+This document specifies backend data and API behavior for **Explore → Institutes**, **Explore → Courses**, **Explore → Universities**, and **Explore → Counsellings**. The mobile flows are currently implemented against local fixtures while these endpoints are built.
 
 ## Product flow
 
@@ -14,47 +14,45 @@ This document specifies backend data and API behavior for **Explore → Institut
 
 All routes require the same authenticated session as existing `/api/v1/colleges` and `/api/v1/cutoffs` routes. Use JSON, stable IDs, Indian rupee amounts as integer paise-independent rupees, and pagination metadata. Do not send formatted currency strings as the canonical amount.
 
-## Existing API reuse and project alignment
+## Existing API reuse and gaps
 
-The project preserves all existing `/api/v1/colleges`, `/api/v1/cutoffs`, `/api/v1/courses` (Admin `UG`/`PG` tracks), `/api/v1/counselling-types`, `/api/v1/insights`, `/api/v1/choice-lists`, and `/api/v1/videos` contracts without breaking changes, while implementing the Explore endpoints on top of the shared relational schema (`colleges`, `college_seats`, `closing_ranks`, `universities`, `medical_courses`, `counselling_types`, `counselling_events`, `counselling_announcements`, and `user_counselling_notification_preferences`):
+The project already documents `GET /api/v1/colleges`, `GET /api/v1/colleges/:id`, and `GET /api/v1/cutoffs` in `colleges-and-choice-lists-api.md`. These can supply some institute, seat, and cutoff data. The current contract does **not** fully cover this UI:
 
-- **Institute-level deduplication:** `/api/v1/colleges` stays seat-row-based for backward compatibility, while `/api/v1/institutes` returns one row per institute regardless of its number of course/quota rows.
-- **Institute & University metadata:** `colleges` includes nullable `managementType`, `localDistinction`, and `universityId` (`universities` FK while keeping `universityName` synced).
-- **Fee, stipend, bond & deductions:** `college_seats` stores integer tuition/hostel amounts (`hostelFee`, `hostelFeeMin`, `hostelFeeMax`, `hostelFeePeriod`, `hostelFeeDescription`), 3-year stipends (`stipendAmount`, `stipendYear2`, `stipendYear3`), `bondYears`, `bondPenalty`, `feeRemarks`, `bondRemarks`, `stipendRemarks`, `deductionDetails` (mapped to `{ label, description }` in Explore fee detail), `degreeTerm`, `durationYears`, and per-section `feeUpdatedFor`, `bondUpdatedFor`, `stipendUpdatedFor`.
-- **Rank types & counts:** `closing_ranks` stores `rankType` (`AIR` | `STATE`) and `displayCount`; Explore closing-rank endpoints map `STATE` to `{ type: "STATE_RANK", label: "SR" }` and return round labels grouped by session/year.
-- **Courses route separation:** Because `GET/POST /api/v1/courses` already serves the Admin `UG`/`PG` track lookup, the Explore specialty Courses directory is mounted at **`GET /api/v1/explore/courses`** and **`GET /api/v1/explore/courses/filters`**.
-- **Shared Counselling ID:** `/api/v1/counsellings/*` runs directly on `counselling_types.id` so the same UUID works across Explore, Insights, Choice Lists, and Videos, while user notification toggles live in `user_counselling_notification_preferences` (separate from `user_counselling_preferences`).
+- The directory is institute-based while `/colleges` is seat-row-based. The directory endpoint must return one institute once, regardless of its number of course/quota rows.
+- Institute metadata is missing `managementType` and `localDistinction`.
+- Fee detail is missing stipend-by-year, fee/bond/stipend remarks, hostel-fee description/range, deduction/seat-leaving penalty, and per-field updated session.
+- Cutoffs currently model one rank/category/round per row. The screen needs separate rank types (AIR and State Rank), rank count/seat count shown in parentheses, and round labels grouped by year/session.
+- Filter option catalogs should not be inferred from only the currently paginated result set.
 
-## Implemented endpoint set
+Prefer extending the existing College/Cutoff entities and routes rather than maintaining parallel records. The endpoint names below are proposed shape/semantics; if the backend keeps `/colleges` naming, preserve the same payload contract and document the final paths for the app team.
 
-| Method and path | Access | Use |
-|---|---|---|
-| `GET /api/v1/institutes` | Authenticated | Directory search, filter, pagination, and optional sort |
-| `GET /api/v1/institutes/filters` | Authenticated | Stable values for the four filter groups |
-| `GET /api/v1/institutes/:instituteId` | Authenticated | Profile metadata and compact rank/fee previews |
-| `GET /api/v1/institutes/:instituteId/closing-ranks` | Authenticated | Paginated rank rows grouped by course and round |
-| `GET /api/v1/institutes/:instituteId/fee-details` | Authenticated | Paginated fee/stipend/bond course rows |
-| `GET /api/v1/institutes/:instituteId/fee-details/:feeRecordId` | Authenticated | Full detail for the selected counselling/quota/session/course record |
-| `GET /api/v1/explore/courses` | Authenticated | Searchable, paginated course directory with optional filters *(kept separate from Admin `GET/POST /api/v1/courses`)* |
-| `GET /api/v1/explore/courses/filters` | Authenticated | Stable option lists for Clinical type, Degree type, and Degree term |
-| `GET /api/v1/universities` | Authenticated | Searchable, paginated university directory with optional filters |
-| `GET /api/v1/universities/filters` | Authenticated | Stable filter options for University type and State |
-| `GET /api/v1/universities/:universityId` | Authenticated | University profile metadata |
-| `GET /api/v1/universities/:universityId/institutes` | Authenticated | Searchable, paginated institutes associated with a university |
-| `POST /api/v1/universities` | Admin | Create or update university metadata |
-| `GET /api/v1/counsellings` | Authenticated | Searchable, paginated counselling directory |
-| `GET /api/v1/counsellings/filters` | Authenticated | Stable counselling type and state filter options |
-| `GET /api/v1/counsellings/:counsellingId` | Authenticated | Counselling profile metadata and overview previews |
-| `GET /api/v1/counsellings/:counsellingId/quotas` | Authenticated | Quota names available for this counselling |
-| `GET /api/v1/counsellings/:counsellingId/timeline` | Authenticated | Timeline events for profile preview and full event screen |
-| `GET /api/v1/counsellings/:counsellingId/announcements` | Authenticated | Searchable counselling-scoped announcements |
-| `POST /api/v1/counsellings/:counsellingId/announcements` | Admin | Publish a counselling announcement |
-| `GET /api/v1/counsellings/:counsellingId/events` | Authenticated | Searchable and date-filterable event list |
-| `POST /api/v1/counsellings/:counsellingId/events` | Admin | Create a counselling timeline/calendar event |
-| `GET /api/v1/counsellings/:counsellingId/notification-preferences` | Authenticated | User notification choices for this counselling |
-| `PATCH /api/v1/counsellings/:counsellingId/notification-preferences` | Authenticated | Save notification choices for this counselling |
+## Proposed endpoint set
 
-Array query filters across all Explore routes accept repeated params (`?state=state_ap&state=state_delhi`), bracket params (`?state[]=state_ap`), or comma-separated values (`?state=state_ap,state_delhi`). Legacy `/colleges` and `/cutoffs` routes remain completely unchanged.
+| Method and path | Use |
+|---|---|
+| `GET /api/v1/institutes` | Directory search, filter, pagination, and optional sort |
+| `GET /api/v1/institutes/filters` | Stable values for the four filter groups |
+| `GET /api/v1/institutes/:instituteId` | Profile metadata and compact rank/fee previews |
+| `GET /api/v1/institutes/:instituteId/closing-ranks` | Paginated rank rows grouped by course and round |
+| `GET /api/v1/institutes/:instituteId/fee-details` | Paginated fee/stipend/bond course rows |
+| `GET /api/v1/institutes/:instituteId/fee-details/:feeRecordId` | Full detail for the selected counselling/quota/session/course record |
+| `GET /api/v1/explore/courses` | Searchable, paginated course directory with optional filters |
+| `GET /api/v1/explore/courses/filters` | Stable option lists for Clinical type, Degree type, and Degree term |
+| `GET /api/v1/universities` | Searchable, paginated university directory with optional filters |
+| `GET /api/v1/universities/filters` | Stable filter options for University type and State |
+| `GET /api/v1/universities/:universityId` | University profile metadata |
+| `GET /api/v1/universities/:universityId/institutes` | Searchable, paginated institutes associated with a university |
+| `GET /api/v1/counsellings` | Searchable, paginated counselling directory |
+| `GET /api/v1/counsellings/filters` | Stable counselling type and state filter options |
+| `GET /api/v1/counsellings/:counsellingId` | Counselling profile metadata and overview previews |
+| `GET /api/v1/counsellings/:counsellingId/quotas` | Quota names available for this counselling |
+| `GET /api/v1/counsellings/:counsellingId/timeline` | Timeline events for profile preview and full event screen |
+| `GET /api/v1/counsellings/:counsellingId/announcements` | Searchable counselling-scoped announcements |
+| `GET /api/v1/counsellings/:counsellingId/events` | Searchable and date-filterable event list |
+| `GET /api/v1/counsellings/:counsellingId/notification-preferences` | User notification choices for this counselling |
+| `PATCH /api/v1/counsellings/:counsellingId/notification-preferences` | Save notification choices for this counselling |
+
+For existing deployments, these paths may be aliases over `/colleges` and `/cutoffs`; clients must not need to fetch every course row to construct the institute directory or profile.
 
 ## 1. Institute directory
 
@@ -279,7 +277,7 @@ Optional sections/individual values may be null or omitted when no verified info
 
 ## 5. Courses directory
 
-The course browser is a flat directory backed by `medical_courses`. Search and filters update the list in place; selecting a row has no detail navigation. Mounted under `/api/v1/explore/courses` so Admin `GET/POST /api/v1/courses` (`UG`/`PG` tracks) remains intact.
+The course browser is a flat directory. Search and filters update the list in place; selecting a row has no detail navigation.
 
 ### `GET /api/v1/explore/courses`
 
@@ -587,14 +585,14 @@ The profile quick links route to the existing Insights endpoints (`allotments`, 
 - **Universities directory**: search and filter by university type and state; profile displays university name/type/state/website and associated institutes; selecting an institute opens its existing institute detail experience.
 - **Counsellings directory**: search by name/region/type; filters use stable counselling type and state catalogs. Profile actions open the official URL, quota list, existing Insights, existing Choice Lists, counselling events/announcements, and existing Videos destination as appropriate.
 
-## Backend implementation checklist (Completed)
+## Backend implementation checklist
 
-1. [x] Added `managementType`, `localDistinction`, and `universityId` relation (`universities` FK) on `College` (`src/modules/colleges/entities/college.entity.ts`, `src/modules/universities/entities/university.entity.ts`).
-2. [x] Modeled fee/stipend/bond fields on `CollegeSeat` (`annualTuitionFee`, `hostelFee`, `hostelFeeMin`, `hostelFeeMax`, `hostelFeePeriod`, `hostelFeeDescription`, `stipendAmount`, `stipendYear2`, `stipendYear3`, `bondYears`, `bondPenalty`, remarks, `deductionDetails`, `degreeTerm`, `durationYears`, `feeUpdatedFor`, `bondUpdatedFor`, `stipendUpdatedFor`).
-3. [x] Modeled closing ranks in `ClosingRank` by course/seat, session, round, category (including `GEN-PwD`, `OBC-PwD`, `SC-PwD`), and rank type (`AIR`, `STATE` mapped to `STATE_RANK` / `SR`), including `displayCount`.
-4. [x] Implemented `GET /api/v1/institutes` & `GET /api/v1/institutes/filters` in `src/modules/institutes/`.
-5. [x] Implemented `GET /api/v1/institutes/:instituteId`, `/closing-ranks`, `/fee-details`, and `/fee-details/:feeRecordId`.
-6. [x] Added Rangaraya Medical College reference rows in `colleges-dummy-data.csv`, migration `1795800000000-AddExploreModulesAndMetadata.ts`, and documented final paths in `docs/explore-api.md`.
-7. [x] Implemented `GET /api/v1/explore/courses` & `GET /api/v1/explore/courses/filters` in `src/modules/explore-courses/`.
-8. [x] Implemented `GET /api/v1/universities`, `/filters`, `/:universityId`, `/:universityId/institutes`, and Admin `POST /api/v1/universities` in `src/modules/universities/`.
-9. [x] Implemented `GET /api/v1/counsellings`, `/filters`, `/:counsellingId`, `/quotas`, `/timeline`, `/announcements`, `/events`, `/notification-preferences` (`GET`/`PATCH`), plus Admin `POST` routes in `src/modules/counsellings/`, reusing `CounsellingType.id` across Explore, Insights, Choice Lists, and Videos.
+1. Add `managementType`, `localDistinction`, and university relation/ID to institute data.
+2. Model fee records independently by course, session, counselling, and quota, with integer tuition/hostel amounts, stipend for each year, bond years/penalty, remarks, deductions, and per-section `updatedFor`.
+3. Model rank cutoff values by course, session, round, counselling, quota, category, and rank type (`AIR`, `STATE_RANK`), including optional count.
+4. Implement institute-level directory pagination, search, sorting, and filter catalogs.
+5. Implement compact profile previews and full rank/fee endpoints; return only data matching requested filters.
+6. Add fixtures or seed examples for Rangaraya Medical College matching the reference screens, then share actual paths and response examples with the Flutter team.
+7. Implement the course catalog endpoints with stable filter options and OR-within/AND-across filter semantics; confirm that course rows are read-only list items.
+8. Implement university directory, filter catalog, profile metadata, and university-scoped institute listing. Preserve institute IDs so the university route opens the existing institute profile data and detail flow.
+9. Implement the counselling directory/filter catalogs, counselling profile, quotas, timeline/events, announcements, and user notification-preference endpoints. Use one stable counselling ID across the app, and keep Insights, Choice Lists, and Videos on their existing APIs.
