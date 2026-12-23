@@ -588,7 +588,7 @@ Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-dat
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run unit tests with Vitest (33 test suites, 99 tests)
+# Run unit tests with Vitest (33 test suites, 104 tests)
 npm test
 
 # Run tests in watch mode

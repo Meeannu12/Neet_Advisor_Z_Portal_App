@@ -35,6 +35,28 @@ export class AuthService {
         private readonly configService: ConfigService,
     ) { }
 
+    private getTestAuthConfig(): {
+        enabled: boolean;
+        number: string;
+        otp: string;
+    } {
+        const enabledFlag = this.configService.get<string>('TEST_AUTH_ENABLED');
+        const enabled =
+            enabledFlag === undefined
+                ? true
+                : enabledFlag.trim().toLowerCase() === 'true';
+
+        return {
+            enabled,
+            number:
+                this.configService.get<string>('TEST_AUTH_NUMBER')?.trim() ||
+                '9999999999',
+            otp:
+                this.configService.get<string>('TEST_AUTH_OTP')?.trim() ||
+                '123456',
+        };
+    }
+
     async verifyOtp(number: string, otp: string, device: { deviceId: string, deviceName?: string, platform: DevicePlatform }) {
         const user = await this.userRepository.findOne({
             where: { number },
@@ -48,19 +70,38 @@ export class AuthService {
 
         const otpKey = `otp:${number}`;
         const attemptsKey = `otp:attempts:${number}`;
+        const testConfig = this.getTestAuthConfig();
+        const isTestAccount = testConfig.enabled && number === testConfig.number;
 
-        // Get stored OTP hash
-        const storedHash = await this.redisService.get(otpKey);
-
-        if (!storedHash) {
-            throw new UnauthorizedException(
-                'OTP expired or not found. Please request a new OTP.',
+        let storedHash: string | null;
+        if (isTestAccount) {
+            const currentAttempts = Number(
+                (await this.redisService.get(attemptsKey)) || 0,
             );
-        }
+            if (currentAttempts >= 5) {
+                throw new HttpException(
+                    'Maximum OTP attempts exceeded. Please try again later.',
+                    HttpStatus.TOO_MANY_REQUESTS,
+                );
+            }
 
-        // Validate stored hash before timingSafeEqual
-        if (!/^[a-f0-9]{64}$/i.test(storedHash)) {
-            throw new UnauthorizedException('Invalid OTP');
+            storedHash = createHash('sha256')
+                .update(testConfig.otp)
+                .digest('hex');
+        } else {
+            // Get stored OTP hash
+            storedHash = await this.redisService.get(otpKey);
+
+            if (!storedHash) {
+                throw new UnauthorizedException(
+                    'OTP expired or not found. Please request a new OTP.',
+                );
+            }
+
+            // Validate stored hash before timingSafeEqual
+            if (!/^[a-f0-9]{64}$/i.test(storedHash)) {
+                throw new UnauthorizedException('Invalid OTP');
+            }
         }
 
         // Generate hash of entered OTP
@@ -83,11 +124,15 @@ export class AuthService {
             const remainingAttempts = Math.max(0, 5 - attempts);
 
             if (attempts >= 5) {
-                await this.redisService.delete(otpKey);
-                await this.redisService.delete(attemptsKey);
+                if (!isTestAccount) {
+                    await this.redisService.delete(otpKey);
+                    await this.redisService.delete(attemptsKey);
+                }
 
                 throw new HttpException(
-                    'Maximum OTP attempts exceeded. Please request a new OTP.',
+                    isTestAccount
+                        ? 'Maximum OTP attempts exceeded. Please try again later.'
+                        : 'Maximum OTP attempts exceeded. Please request a new OTP.',
                     HttpStatus.TOO_MANY_REQUESTS,
                 );
             }
@@ -96,6 +141,10 @@ export class AuthService {
                 message: 'Invalid OTP',
                 remainingAttempts,
             });
+        }
+
+        if (isTestAccount) {
+            this.logger.log(`Test OTP verified for user ${user.id} (${number})`);
         }
 
         // Register device only after OTP verification.
@@ -225,6 +274,29 @@ export class AuthService {
             throw new UnauthorizedException('Your account is inactive');
         }
 
+        const testConfig = this.getTestAuthConfig();
+        const isTestAccount = testConfig.enabled && number === testConfig.number;
+        const isProduction =
+            this.configService.get<string>('NODE_ENV') === 'production';
+
+        if (isTestAccount) {
+            await this.redisService.delete(`otp:attempts:${number}`);
+            const testOtpHash = createHash('sha256')
+                .update(testConfig.otp)
+                .digest('hex');
+            await this.redisService.set(`otp:${number}`, testOtpHash, 300);
+
+            this.logger.log(`Test OTP generated for user ${user.id} (${number})`);
+
+            return {
+                success: true,
+                message: 'OTP generated successfully',
+                expiresIn: 300,
+                resendAfter: 60,
+                ...(isProduction ? {} : { otp: testConfig.otp }),
+            };
+        }
+
         // Check resend cooldown
         const cooldownKey = `otp:cooldown:${number}`;
         const cooldown = await this.redisService.get(cooldownKey);
@@ -266,9 +338,6 @@ export class AuthService {
         }
 
         // Security: In production, NEVER return plain OTP in the API response
-        const isProduction =
-            this.configService.get<string>('NODE_ENV') === 'production';
-
         return {
             success: true,
             message: 'OTP generated successfully',
