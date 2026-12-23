@@ -79,6 +79,9 @@ The **NEET Advisor Portal API** provides identity verification, multi-device ses
 - 📚 **Explore Resources (`/resources`)**
   - **Resources Directory (`/api/v1/resources`)**: Dynamic session tabs (`/sessions` newest-first), ordered resource sets (`/sets?session=2026`), grouped & ungrouped plain-text detail entries with paired external links (`/sets/:setId`), Admin CRUD, and `.csv`/`.xlsx` bulk upload (`POST /api/v1/resources/import`, sample at [`resources-dummy-data.csv`](./resources-dummy-data.csv)). See [`docs/resources-api.md`](./docs/resources-api.md).
 
+- 🖼️ **Hybrid Media Upload System (`/api/v1/media`)**
+  - Automatic routing based on file type: **Images / Thumbnails / Icons** upload to **Cloudinary**, while **Videos, PDFs & Heavy Docs** upload to **Cloudflare R2** (`POST /api/v1/media/upload`, `POST /api/v1/media/upload-url`, `DELETE /api/v1/media`). See [`docs/media-api.md`](./docs/media-api.md).
+
 - 📋 **Personalized Choice Lists, Counselling Preferences & Cross-Device Sync**
   - Persists user choice lists (`choice_lists` + ordered `choice_list_items`), filter presets (`choice_list_filter_presets`), item issue reports (`choice_item_error_reports`), and user counselling preferences (`user_counselling_preferences`) in PostgreSQL keyed by `userId`.
   - Explicit transactional save/sync (`PUT /api/v1/choice-lists/:id/save` and `PATCH /api/v1/choice-lists/:id`) with optimistic `version` conflict protection (`409 Conflict` on stale multi-device writes).
@@ -131,6 +134,7 @@ docs/
 ├── colleges-and-choice-lists-api.md   # Complete Colleges, Cutoffs & Choice Lists API guide
 ├── explore-api.md                     # Explore (Institutes, Courses, Universities, Counsellings) API guide
 ├── insights-api.md                    # Complete Counseling Insights & Analytics API guide
+├── media-api.md                       # Hybrid Media Upload (Cloudinary + Cloudflare R2) API guide
 ├── resources-api.md                   # Explore Resources (Sessions, Sets & Entries) API guide
 └── tools-api.md                       # Explore Tools (Allotment Mapping, Rank Scan, Seat Increases, Merit Lists) guide
 colleges-dummy-data.csv                # Sample CSV for POST /api/v1/colleges/import
@@ -206,6 +210,7 @@ src/
     │   └── insights.service.ts
     ├── institutes/                    # Explore institutes directory, closing-rank matrix & fee detail sheets
     ├── languages/                     # Video languages (Admin GET/POST)
+    ├── media/                         # Hybrid Media upload & routing (Cloudinary images + R2 videos/PDFs)
     ├── notifications/                 # Notifications, external app webhook, SSE stream & read tracking
     ├── resources/                     # Explore Resources (sessions, sets, grouped/ungrouped entries & CSV import)
     │   ├── constants/                 # NotificationSource & NotificationType constants
@@ -281,12 +286,18 @@ JWT_REFRESH_SECRET=your_jwt_refresh_secret_key
 JWT_ACCESS_EXPIRES_IN=15m
 JWT_REFRESH_EXPIRES_IN=30d
 
-# Cloudflare R2 Storage (S3-Compatible)
+# Cloudflare R2 Storage (S3-Compatible — Videos, PDFs & Heavy Docs)
 R2_ACCOUNT_ID=your_cloudflare_account_id
 R2_ACCESS_KEY_ID=your_r2_access_key_id
 R2_SECRET_ACCESS_KEY=your_r2_secret_access_key
 R2_BUCKET_NAME=neet-advisor-media
 R2_PUBLIC_URL=https://pub-yourhash.r2.dev
+
+# Cloudinary Storage (Images, Thumbnails, Icons & Banners)
+CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
+CLOUDINARY_BASE_FOLDER=neet-advisor
 
 # SMTP Configuration (Nodemailer)
 SMTP_HOST=smtp.gmail.com
@@ -577,7 +588,7 @@ Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-dat
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run unit tests with Vitest (31 test suites, 92 tests)
+# Run unit tests with Vitest (33 test suites, 99 tests)
 npm test
 
 # Run tests in watch mode
@@ -604,6 +615,7 @@ npm run format
 - [`docs/colleges-and-choice-lists-api.md`](./docs/colleges-and-choice-lists-api.md) — Colleges, Cutoffs, Counselling Preferences, and Choice Lists API reference
 - [`docs/explore-api.md`](./docs/explore-api.md) — Explore (Institutes, Courses, Universities, Counsellings) API reference
 - [`docs/insights-api.md`](./docs/insights-api.md) — Counseling Insights reports, facet filters, detail endpoints, and bulk import specification
+- [`docs/media-api.md`](./docs/media-api.md) — Hybrid Media upload routing (Cloudinary images + Cloudflare R2 videos/PDFs)
 - [`docs/resources-api.md`](./docs/resources-api.md) — Explore Resources sessions, sets, and detail entries API reference
 - [`docs/tools-api.md`](./docs/tools-api.md) — Explore Tools (Allotment Mapping, Rank Scan, Seat Increases, Merit Lists) API reference
 - [`docs/choice-list-architecture.md`](./docs/choice-list-architecture.md) — Choice list persistence and cross-device sync design

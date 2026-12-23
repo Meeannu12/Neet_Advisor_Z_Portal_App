@@ -24,6 +24,7 @@ import { SessionsService } from '../sessions/sessions.service.js';
 import { CategoriesService } from '../categories/categories.service.js';
 import { CounsellingTypesService } from '../counselling-types/counselling-types.service.js';
 import { StorageService, PresignedUrlResult } from '../storage/storage.service.js';
+import { CloudinaryService } from '../storage/cloudinary.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { NotificationType } from '../notifications/constants/notification.constants.js';
 
@@ -96,6 +97,7 @@ export class VideosService {
         private readonly counsellingTypesService: CounsellingTypesService,
         private readonly storageService: StorageService,
         @Optional() private readonly notificationsService?: NotificationsService,
+        @Optional() private readonly cloudinaryService?: CloudinaryService,
     ) { }
 
     /**
@@ -651,21 +653,25 @@ export class VideosService {
             throw new NotFoundException('Video not found');
         }
 
-        // Helper to extract S3 object key from URL
-        const extractKey = (url: string): string | null => {
+        // Delete each media URL from its respective storage provider (Cloudinary or Cloudflare R2)
+        const deleteStoredMedia = async (url?: string | null): Promise<void> => {
+            if (!url) return;
+            if (this.cloudinaryService?.isCloudinaryUrl(url)) {
+                await this.cloudinaryService.deleteByUrl(url);
+                return;
+            }
             try {
-                const parsed = new URL(url);
-                return parsed.pathname.replace(/^\/+/, '');
+                const key = new URL(url).pathname.replace(/^\/+/, '');
+                if (key) {
+                    await this.storageService.deleteFile(key);
+                }
             } catch {
-                return null;
+                // Ignore invalid URL strings during cleanup
             }
         };
 
-        const videoKey = extractKey(video.videoUrl);
-        const thumbKey = extractKey(video.thumbnailUrl);
-
-        if (videoKey) await this.storageService.deleteFile(videoKey);
-        if (thumbKey) await this.storageService.deleteFile(thumbKey);
+        await deleteStoredMedia(video.videoUrl);
+        await deleteStoredMedia(video.thumbnailUrl);
 
         await this.videoRepository.remove(video);
 

@@ -14,6 +14,7 @@ import { SessionsService } from '../sessions/sessions.service.js';
 import { CategoriesService } from '../categories/categories.service.js';
 import { CounsellingTypesService } from '../counselling-types/counselling-types.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { CloudinaryService } from '../storage/cloudinary.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { NotificationType } from '../notifications/constants/notification.constants.js';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
@@ -65,6 +66,14 @@ describe('VideosService', () => {
     let notificationsServiceMock: {
         createSystemNotification: ReturnType<typeof vi.fn>;
     };
+    let storageServiceMock: {
+        generatePresignedUploadUrl: ReturnType<typeof vi.fn>;
+        deleteFile: ReturnType<typeof vi.fn>;
+    };
+    let cloudinaryServiceMock: {
+        isCloudinaryUrl: ReturnType<typeof vi.fn>;
+        deleteByUrl: ReturnType<typeof vi.fn>;
+    };
 
     beforeEach(async () => {
         videoRepositoryMock = {
@@ -111,6 +120,14 @@ describe('VideosService', () => {
         notificationsServiceMock = {
             createSystemNotification: vi.fn().mockResolvedValue({ id: 'notif-vid-1' }),
         };
+        storageServiceMock = {
+            generatePresignedUploadUrl: vi.fn(),
+            deleteFile: vi.fn().mockResolvedValue(undefined),
+        };
+        cloudinaryServiceMock = {
+            isCloudinaryUrl: vi.fn((url: string) => url.includes('res.cloudinary.com')),
+            deleteByUrl: vi.fn().mockResolvedValue(undefined),
+        };
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
@@ -149,10 +166,11 @@ describe('VideosService', () => {
                 },
                 {
                     provide: StorageService,
-                    useValue: {
-                        generatePresignedUploadUrl: vi.fn(),
-                        deleteFile: vi.fn(),
-                    },
+                    useValue: storageServiceMock,
+                },
+                {
+                    provide: CloudinaryService,
+                    useValue: cloudinaryServiceMock,
                 },
                 {
                     provide: NotificationsService,
@@ -479,5 +497,25 @@ describe('VideosService', () => {
         await expect(service.saveVideo('vid-pg', 'user-1', 'user')).rejects.toThrow(
             ForbiddenException,
         );
+    });
+
+    it('deletes video from R2 and thumbnail from Cloudinary on remove when hybrid URLs are stored', async () => {
+        const video = {
+            id: 'vid-hybrid',
+            videoUrl: 'https://cdn.r2.dev/videos/counselling/vid-1.mp4',
+            thumbnailUrl: 'https://res.cloudinary.com/demo/image/upload/v1/neet-advisor/thumbnails/thumb-1.webp',
+        };
+        videoRepositoryMock.findOne.mockResolvedValueOnce(video);
+        videoRepositoryMock.remove.mockResolvedValueOnce(video);
+
+        const result = await service.remove('vid-hybrid');
+
+        expect(result).toEqual({
+            success: true,
+            message: 'Video and associated files deleted successfully',
+        });
+        expect(storageServiceMock.deleteFile).toHaveBeenCalledWith('videos/counselling/vid-1.mp4');
+        expect(cloudinaryServiceMock.deleteByUrl).toHaveBeenCalledWith(video.thumbnailUrl);
+        expect(videoRepositoryMock.remove).toHaveBeenCalledWith(video);
     });
 });

@@ -24,6 +24,7 @@ import { UniversitiesModule } from './modules/universities/universities.module.j
 import { CounsellingsModule } from './modules/counsellings/counsellings.module.js';
 import { ToolsModule } from './modules/tools/tools.module.js';
 import { ResourcesModule } from './modules/resources/resources.module.js';
+import { MediaModule } from './modules/media/media.module.js';
 import { ChoiceListsModule } from './modules/choice-lists/choice-lists.module.js';
 import { InsightsModule } from './modules/insights/insights.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
@@ -67,6 +68,7 @@ import { AdminUiModule } from './modules/admin-ui/admin-ui.module.js';
     CounsellingsModule,
     ToolsModule,
     ResourcesModule,
+    MediaModule,
     ChoiceListsModule,
     InsightsModule,
     NotificationsModule,
