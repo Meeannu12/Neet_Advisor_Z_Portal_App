@@ -29,6 +29,7 @@ import { ChoiceListsModule } from './modules/choice-lists/choice-lists.module.js
 import { InsightsModule } from './modules/insights/insights.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { AdminUiModule } from './modules/admin-ui/admin-ui.module.js';
+import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { AdminUiModule } from './modules/admin-ui/admin-ui.module.js';
     InsightsModule,
     NotificationsModule,
     AdminUiModule,
+    HealthModule,
     RedisModule,
     AuthModule,
     ContactRequestsModule,

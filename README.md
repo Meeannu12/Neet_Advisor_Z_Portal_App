@@ -200,6 +200,7 @@ src/
     ├── counsellings/                  # Explore counsellings home, quotas, timeline/events, announcements & notif prefs
     ├── courses/                       # Admin courses management (UG/PG tracks)
     ├── explore-courses/               # Explore medical courses directory (/api/v1/explore/courses)
+    ├── health/                        # Server health, status, liveness & readiness probes (/health, /status)
     ├── insights/                      # Counseling insights reports, facets, detail view & bulk import
     │   ├── dto/                       # QueryInsightsDto, QueryInsightsFiltersDto, QueryInsightsDetailDto
     │   ├── entities/                  # SeatAllotment, SeatMatrix
@@ -349,6 +350,15 @@ npm run start:prod
 ## 📡 API Reference
 
 > **Base Prefix:** All API routes are served under `/api/v1` (for example, `POST /api/v1/auth/send-otp`, `GET /api/v1/videos`, `GET /api/v1/choice-lists`). Local TypeORM AdminJS UI (when enabled) remains at `/admin`.
+
+### 🩺 Health & Status (`/health`, `/status`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health` | Public | Checks PostgreSQL, Redis, uptime, and memory usage (`200 OK` if healthy, `503` if degraded). |
+| `GET` | `/status` | Public | Alias for `/health` returning server & dependency status. |
+| `GET` | `/health/live` | Public | Lightweight process liveness probe (`200 OK`). |
+| `GET` | `/health/ready` | Public | Dependency readiness probe checking PostgreSQL & Redis (`200 OK` / `503`). |
 
 ### 🔐 Authentication (`/auth`)
 
@@ -588,7 +598,7 @@ Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-dat
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run unit tests with Vitest (33 test suites, 104 tests)
+# Run unit tests with Vitest (35 test suites, 110 tests)
 npm test
 
 # Run tests in watch mode
