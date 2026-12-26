@@ -309,10 +309,15 @@ SMTP_PASS=your_app_specific_password
 SMTP_FROM=no-reply@neetadvisor.com
 MANAGER_EMAILS=manager@neetadvisor.com
 
-# External SMS / WhatsApp Provider (Optional/Mock)
-WHATSAPP_API=https://api.provider.com/v1
-WHATSAPP_TOKEN=your_api_token
-WHATSAPP_OTP_TEMPLATE_ID=your_template_id
+# External SMS OTP Provider (ProactiveSMS / DLT)
+OTP_URL=https://www.proactivesms.in/sendsms.jsp
+OTP_USER=your_otp_username
+OTP_PASSWORD=your_otp_password
+OTP_SENDER_ID=NEETMH
+OTP_ENTITY_ID=your_dlt_entity_id
+OTP_TEMP_ID=your_dlt_template_id
+# Optional DLT template override ({otp} or {#var#})
+OTP_MESSAGE_TEMPLATE="{otp} is the OTP to login to the NEET ADVISOR E-Panel. OTP is valid for 10 minutes. To prevent fraud, do not share it with anyone.\nRegards,\nNEET ADVISOR"
 
 # External Application Webhook Secret (POST /api/v1/notifications/external)
 EXTERNAL_NOTIFICATION_API_KEY=your_external_notification_secret_key
@@ -598,7 +603,7 @@ Sample ready-to-upload dataset: [`colleges-dummy-data.csv`](./colleges-dummy-dat
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run unit tests with Vitest (35 test suites, 110 tests)
+# Run unit tests with Vitest (36 test suites, 114 tests)
 npm test
 
 # Run tests in watch mode

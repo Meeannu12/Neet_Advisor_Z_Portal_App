@@ -293,7 +293,7 @@ export class AuthService {
                 message: 'OTP generated successfully',
                 expiresIn: 300,
                 resendAfter: 60,
-                ...(isProduction ? {} : { otp: testConfig.otp }),
+                // ...(isProduction ? {} : { otp: testConfig.otp }),
             };
         }
 
@@ -343,7 +343,7 @@ export class AuthService {
             message: 'OTP generated successfully',
             expiresIn: 300,
             resendAfter: 60,
-            ...(isProduction ? {} : { otp }),
+            // ...(isProduction ? {} : { otp }),
         };
     }
 
