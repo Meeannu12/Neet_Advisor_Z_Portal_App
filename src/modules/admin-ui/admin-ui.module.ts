@@ -11,7 +11,9 @@ import { buildAdminResources } from './admin-ui.helper.js';
                 const { default: AdminJS } = await import('adminjs');
                 const { Database, Resource } = await import('@adminjs/typeorm');
 
-                AdminJS.registerAdapter({ Database, Resource });
+                (AdminJS as typeof AdminJS & {
+                    registerAdapter: (adapter: { Database: typeof Database; Resource: typeof Resource }) => void;
+                }).registerAdapter({ Database, Resource });
 
                 const shouldBeInitialized =
                     process.env.NODE_ENV !== 'production' &&
